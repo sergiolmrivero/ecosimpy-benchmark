@@ -152,8 +152,10 @@ class Bookkeeper:
         
         """The seller sold an_offer (a contract with the traded quantity)
         from its offer: the offer is reduced by the traded quantity and the
-        seller is informed of the contract."""
-        buyer.bookkeeper.pay(self.owner, an_offer.ammount())
+        seller is informed of the contract.
+        Labor is paid in the wages (pay_wages), not in the contract."""
+        if an_offer.c_category != "w":
+            buyer.bookkeeper.pay(self.owner, an_offer.ammount())
         an_offer.c_owner = buyer
         buyer.bookkeeper.got_good(an_offer)
         self.offer.c_quantity -= an_offer.c_quantity

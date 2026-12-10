@@ -1,6 +1,5 @@
 from EcoSimpy import DiscreteEventAgent
 from .bookkeeper import Bookkeeper
-import random as rnd
 
 
 class EconomicAgent(DiscreteEventAgent):
@@ -42,8 +41,7 @@ class EconomicAgent(DiscreteEventAgent):
         # note: these variables need to go to some
         # bookeeping object (that will deal with them)
 
-        self.income = rnd.randint(10, 1000)
-        self.expenses = rnd.randint(10, 1000)
+        # the initial values come from scenarios.json (agents_init)
         self.bookkeeper = Bookkeeper(self)
         self.has_offer = False
         self.demand_satisfied = False

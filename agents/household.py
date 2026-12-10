@@ -45,6 +45,8 @@ class Household(EconomicAgent):
         self.cg_mkt_name = "CG_Market"
 
         self.first_step = True
+        self.periods = 0
+        self.div_received = 0.0
 
    
 
@@ -55,6 +57,7 @@ class Household(EconomicAgent):
         """
         self.initialize()
         self.get_a_space(self.labor_mkt_name).initial_allocation()
+        self.register_dividends()
         self.create_expectations()
         self.compute_reservation_wages()
         self.check_if_unemployed()
@@ -69,6 +72,8 @@ class Household(EconomicAgent):
         """Resets the internal state for a new run"""
         super().new_run()
         self.first_step = True
+        self.periods = 0
+        self.div_received = 0.0
         self.bookkeeper = HHBookkeeper(self)
 
     def initialize(self):
@@ -86,9 +91,10 @@ class Household(EconomicAgent):
         self.consumption_good = self.create_consumer_demand(self.pe_ht,
                                                             self.demand_qnt)
 
-        # labor_qnt (scenario) is the labor capacity of the household.
+        # All initial values come from scenarios.json (agents_init):
+        # labor_capacity, cash, shares, wd_ht, pe_ht, div_ht ...
         # The offer, the contracts and the capacity are different objects.
-        self.labor_capacity = self.labor_qnt
+        self.labor_qnt = 0.0
         self.offered_labor = self.create_labor(0.0,
                                                self.wd_ht)
         self.labor_contracted = self.create_labor(0.0,
@@ -96,6 +102,9 @@ class Household(EconomicAgent):
 
         # The labor in the balance sheet is the contracted labor (income source)
         self.bookkeeper.create_labor_capacity(self.labor_contracted)
+
+        # Initial wealth (cash)
+        self.bookkeeper.balance_sheet.assets["cash"].c_quantity = self.cash
 
         if self.unemployed:
             self.is_unemployed()
@@ -106,6 +115,8 @@ class Household(EconomicAgent):
         """
         # price paid in the last period (kept when nothing was bought)
         purchases = self.bookkeeper.consumption
+        if self.periods > 1:
+            self.c_ht = purchases.c_quantity
         if purchases.c_quantity > 0:
             self.pe_ht_1 = purchases.c_price
         self.bookkeeper.reset_consumption()
@@ -120,7 +131,9 @@ class Household(EconomicAgent):
         """
 
         self.wd_ht_1 = self.wd_ht
-        self.wd_ht = self.eq.wd_ht(self.wd_ht_1, self.u_ht_n)
+        unemployment_rate = getattr(self.get_a_space(self.labor_mkt_name),
+                                    "unemployment_rate", None)
+        self.wd_ht = self.eq.wd_ht(self.wd_ht_1, self.u_ht_n, unemployment_rate)
 
         return self.wd_ht
 
@@ -157,9 +170,23 @@ class Household(EconomicAgent):
         """
     
     def calculate_income(self):
-        """Income from the labor contracts (wage x quantity of labor)"""
+        """Income: wages of the labor contracts (wage x quantity of labor)
+        + dividends received in the last period"""
 
-        self.income = self.bookkeeper.calculate_income()
+        self.income = self.bookkeeper.calculate_income() + self.div_ht
+
+    def register_dividends(self):
+        """Dividends received in the last period (div_ht); in the first
+        period div_ht is the value of the scenario"""
+        if self.periods > 0:
+            self.div_ht = self.div_received
+        self.div_received = 0.0
+        self.periods += 1
+
+    def receive_dividends(self, amount):
+        """The household receives dividends (paid by the CG market)"""
+        self.bookkeeper.receive(amount)
+        self.div_received += amount
 
 
     def demand_goods(self):
@@ -202,10 +229,9 @@ class Household(EconomicAgent):
         at the expected price"""
 
         self.calculate_income()
-        if self.pe_ht > 0:
-            self.demand_qnt = self.income / self.pe_ht
-        else:
-            self.demand_qnt = 0.0
+        self.demand_qnt = self.eq.demand(self.income,
+                                         self.bookkeeper.balance_sheet.assets["cash"].c_quantity,
+                                         self.pe_ht)
         self.consumption_good.c_quantity = self.demand_qnt
         self.consumption_good.c_price = self.pe_ht
 
@@ -270,6 +296,7 @@ class Household(EconomicAgent):
 
         self.demand_qnt = self.consumption_good.c_quantity
         self.update_labor_quantity()
+        self.cash = self.bookkeeper.balance_sheet.assets["cash"].c_quantity
 
 
 

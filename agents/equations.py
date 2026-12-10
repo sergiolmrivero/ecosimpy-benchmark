@@ -74,6 +74,20 @@ class Equations():
         # standard deviation of the adjustment shocks (mark-up, reservation wage)
         self.sigma_fn = getattr(self.active_scenario, "sigma_fn", None) or 0.01
 
+        # propensities to consume out of income and out of wealth (cash)
+        self.alpha_1 = getattr(self.active_scenario, "alpha_1", None)
+        self.alpha_1 = 0.9 if self.alpha_1 is None else self.alpha_1
+        self.alpha_2 = getattr(self.active_scenario, "alpha_2", None)
+        self.alpha_2 = 0.025 if self.alpha_2 is None else self.alpha_2
+
+        # share of profits distributed as dividends
+        self.rho = getattr(self.active_scenario, "rho", None)
+        self.rho = 0.9 if self.rho is None else self.rho
+
+        # liquidity buffer of the firms, in periods of wage bill
+        self.firm_cash_periods = getattr(self.active_scenario, "firm_cash_periods", None)
+        self.firm_cash_periods = 1.0 if self.firm_cash_periods is None else self.firm_cash_periods
+
 
     def fn(self):
         """Adjustment shock: folded normal, FN = |N(0, sigma_fn)|"""
@@ -287,6 +301,18 @@ class CGFirmEquations(Equations):
 
         return self.gamma_1*((r_ct - self.r_bar)/self.r_bar) + self.gamma_2*((ud_ct - self.u_bar)/self.u_bar)
 
+    def div_ct(self, pi_ct, cash, cash_buffer):
+        """Dividends: share rho of the (positive) profits, plus the cash
+        above the liquidity buffer. Without a capital goods sector the
+        retained profits and amortization are not invested; paying out the
+        excess cash keeps the money in circulation."""
+
+        div = self.rho * max(pi_ct, 0.0)
+        excess_cash = cash - div - cash_buffer
+        if excess_cash > 0:
+            div += excess_cash
+        return div
+
     def pi_ct(self, R_ct, C_ct):
         """
         Calculate the profit (pi) given revenue and cost.
@@ -347,15 +373,30 @@ class HHEquations(Equations):
 
 
 
-    def wd_ht(self, wd_ht_1, u_ht_n):
+    def demand(self, income, cash, pe_ht):
+        """Consumption demand (quantity): alpha_1 * income + alpha_2 * wealth,
+        at the expected price"""
+
+        if pe_ht <= 0:
+            return 0.0
+        return (self.alpha_1 * income + self.alpha_2 * max(cash, 0.0)) / pe_ht
+
+    def wd_ht(self, wd_ht_1, u_ht_n, u_t=None):
+        """Reservation wage (Caiani et al., 2016):
+        - unemployed for more than one period: falls by FN;
+        - employed, when the unemployment rate of the last period (u_t)
+          is not above the threshold u_w: rises by FN;
+        - otherwise it is kept.
+        """
 
         FN_w = self.fn()
 
-
         if u_ht_n > 1:
             self.wdht = wd_ht_1*(1 - FN_w)
-        else:
+        elif u_ht_n == 0 and u_t is not None and u_t <= self.u_w:
             self.wdht = wd_ht_1*(1 + FN_w)
+        else:
+            self.wdht = wd_ht_1
 
         if self.wdht <= 0:
             self.wdht = 0.0001    

@@ -1,7 +1,8 @@
 import os
 from pathlib import Path
 
-from benchmark_utils import configure_environment, load_means, plot_grid, process_outputs
+from benchmark_utils import (configure_environment, load_market_series, load_means,
+                             plot_grid, process_outputs)
 
 
 def activate_virtualenv():
@@ -38,6 +39,8 @@ def main():
     household_means, cg_means = load_means(output_dir)
     plot_grid(household_means, "Household", ncol=4)
     plot_grid(cg_means, "CGFirm", ncol=4)
+    for space_name, series in load_market_series(output_dir).items():
+        plot_grid(series, space_name, ncol=4)
 
 
 if __name__ == "__main__":

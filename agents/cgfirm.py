@@ -29,7 +29,6 @@ from .firm import Firm
 from  .bookkeeper import CGFirmBookkeeper
 from .equations import CGFirmEquations
 from .goods import CapitalGood, ConsumptionGood, Labor
-import random as rnd
 
 
 
@@ -134,6 +133,19 @@ class CGFirm(Firm):
             self.W_ct = average_wage
         self.Sq_ct = self.S_ct.c_quantity
         self.p_ct = self.y_ct.c_price
+        self.invq_ct = self.inv_ct.c_quantity
+        self.cash = self.bookkeeper.balance_sheet.assets["cash"].c_quantity
+
+    def distribute_dividends(self):
+        """The firm distributes dividends to the households, through the
+        consumer goods market: a share (rho) of its profits plus the cash
+        above the liquidity buffer (firm_cash_periods x wage bill)"""
+        cash = self.bookkeeper.balance_sheet.assets["cash"].c_quantity
+        cash_buffer = self.eq.firm_cash_periods * self.bookkeeper.labor_costs()
+        self.div_ct = self.eq.div_ct(self.pi_ct, cash, cash_buffer)
+        if self.div_ct > 0:
+            self.bookkeeper.balance_sheet.pay(None, self.div_ct)
+            self.get_a_space(self.cg_mkt_name).collect_dividends(self.div_ct)
 
 
     def create_expectations(self):
@@ -383,29 +395,30 @@ class CGFirm(Firm):
 
         TODO: This will be changed to calibration in initialization.
         """
-        # Calibration: the initial values are consistent with the expected
-        # sales (Se_ct), the mark-up (mu_ct) and the wage (W_ct) of the
-        # scenario (agents_init): inventories are the desired share (nu) of
-        # expected sales, production and sales equal expected sales, labor
-        # demand is the labor for full capacity utilization and the price is
-        # the mark-up over the unit labor cost.
+        # Calibration: the initial values come from scenarios.json
+        # (agents_init: Se_ct, kc_t, pk_ct, W_ct, mu_ct, cash), generated
+        # by calibration.py for a stationary state. The other initial values
+        # follow from them: utilization, labor demand, unit cost and price;
+        # inventories are the desired share (nu) of expected sales;
+        # production and sales equal expected sales.
 
-        # Expected Sales (Se_ct comes from the scenario)
+        # Expected Sales
         self.Se_ct_1 = self.Se_ct
 
         # Capital
         # Capital Stock need to be  actually a dict. 
         # With different machines
         # TODO: Implement capital stock as a dict
-        initial_K_stock_qnt = rnd.randint(2,5)
-        initial_K_stock_price = rnd.randint(2,5)
-        self.K_ct = self.create_initial_K_stock(initial_K_stock_qnt,
-                                             initial_K_stock_price)
+        self.K_ct = self.create_initial_K_stock(self.kc_t,
+                                                self.pk_ct)
         self.K_ct.c_id = self.bookkeeper.balance_sheet.last_id() + 1
         self.bookkeeper.balance_sheet.add_equipment(self.K_ct)
 
-        # Labor demand for full capacity utilization
-        self.ud_ct = 1.0
+        # Cash
+        self.bookkeeper.balance_sheet.assets["cash"].c_quantity = self.cash
+
+        # Capacity utilization and labor demand
+        self.ud_ct = self.eq.udct(self.Se_ct, self.K_ct.c_quantity)
         self.Ndc_t = self.eq.ndct(self.K_ct.c_quantity, self.ud_ct)
         self.Ndc_t_1 = self.Ndc_t
 
@@ -419,7 +432,8 @@ class CGFirm(Firm):
                                                     initial_price)
         self.inv_ct_1 = self.create_initial_inventory(initial_inventory_qnt,
                                                       initial_price)
-        self.inv_q_last = self.inv_ct.c_quantity
+        # inventory after the production of the last period
+        self.inv_q_last = (1 + self.eq.nu) * self.Se_ct
 
         # Desired output (yd_ct) and production (output) (y_ct)
         self.yd_ct = self.create_initial_production(self.Se_ct,
@@ -431,8 +445,7 @@ class CGFirm(Firm):
         self.S_ct = self.create_initial_sales(self.Se_ct,
                                               initial_price)
 
-        # Profits and profit rate (the normal profit rate at the start)
-        self.pi_ct = 0.0
+        # Profit rate (the normal profit rate at the start)
         self.r_ct = self.eq.r_bar
 
         # the labor demand is not an asset: the labor contracted is

@@ -11,7 +11,9 @@ KEYS = ["scenario", "run", "step"]
 META_COLS = {"simulation", "observer", "scenario", "run", "step", "time",
              "agent_name", "agent_role", "space_name"}
 AGENT_TYPES = ["Household", "CGFirm"]
-MEANS_FILES = {"Household": "household_means.csv", "CGFirm": "cg_means.csv"}
+SPACE_NAMES = ["CG_Market", "Labor_Market"]
+MEANS_FILES = {"Household": "household_means.csv", "CGFirm": "cg_means.csv",
+               "CG_Market": "cg_market.csv", "Labor_Market": "labor_market.csv"}
 
 KERNEL_BANDWIDTH = 3.0   # desvio-padrão do kernel gaussiano, em períodos (None = sem suavização)
 CI_LEVEL = 0.95          # nível do intervalo de confiança entre réplicas
@@ -22,37 +24,38 @@ def configure_environment():
     pd.options.mode.chained_assignment = None
 
 
-def observer_files(input_dir, agent_type, sim=None):
-    """Arquivos parquet do observador de agent_type.
+def observer_files(input_dir, entity, sim=None, kind="agent"):
+    """Arquivos parquet do observador de um tipo de agente ou de um espaço.
 
     Se sim (a Simulation executada) for informada, usa os arquivos dos próprios
-    observadores; senão, o arquivo mais recente de agent_type em input_dir.
+    observadores; senão, o arquivo mais recente da entidade em input_dir.
     """
     if sim is not None and getattr(sim, "observers", None):
         files = [Path(obs.filename) for obs in sim.observers.values()
-                 if obs.entity_kind == "agent" and obs.observable_entity == agent_type
+                 if obs.entity_kind == kind and obs.observable_entity == entity
                  and getattr(obs, "filename", None)]
         if files:
             return files
-    files = sorted(Path(input_dir).glob(f"*_{agent_type}_obs*.parquet"),
+    files = sorted(Path(input_dir).glob(f"*_{entity}_obs*.parquet"),
                    key=lambda f: f.stat().st_mtime)
     return files[-1:]
 
 
-def load_observer_data(input_dir, agent_type, sim=None):
-    """Lê os parquets de um tipo de agente e valida as chaves."""
-    files = observer_files(input_dir, agent_type, sim)
+def load_observer_data(input_dir, entity, sim=None, kind="agent"):
+    """Lê os parquets de um tipo de agente (kind="agent") ou de um espaço
+    (kind="space") e valida as chaves."""
+    files = observer_files(input_dir, entity, sim, kind)
     if not files:
-        print(f"Nenhum arquivo parquet de {agent_type} em {input_dir}.")
+        print(f"Nenhum arquivo parquet de {entity} em {input_dir}.")
         return pd.DataFrame()
-    print(f"{agent_type}: {[f.name for f in files]}")
+    print(f"{entity}: {[f.name for f in files]}")
     data = pd.concat([pd.read_parquet(f) for f in files], ignore_index=True)
-    required = KEYS + ["agent_name"]
+    required = KEYS + [f"{kind}_name"]
     missing = set(required) - set(data.columns)
     if missing:
-        raise ValueError(f"Colunas de identificação ausentes em {agent_type}: {sorted(missing)}")
+        raise ValueError(f"Colunas de identificação ausentes em {entity}: {sorted(missing)}")
     if data.duplicated(required).any():
-        raise ValueError(f"Observações duplicadas por cenário/réplica/período em {agent_type}.")
+        raise ValueError(f"Observações duplicadas por cenário/réplica/período em {entity}.")
     return data
 
 
@@ -77,9 +80,10 @@ def compute_means_by_step(data, selected_vars):
 
 
 def process_outputs(input_dir, output_dir, sim=None):
-    """Lê os parquets dos observadores e grava as médias entre agentes em output_dir.
+    """Lê os parquets dos observadores e grava em output_dir as médias entre
+    agentes (por tipo de agente) e as séries dos mercados (espaços).
 
-    Retorna {agent_type: médias por cenário/réplica/período}.
+    Retorna {agent_type ou space_name: dados por cenário/réplica/período}.
     """
     output_dir = Path(output_dir)
     output_dir.mkdir(exist_ok=True)
@@ -94,12 +98,21 @@ def process_outputs(input_dir, output_dir, sim=None):
         means[agent_type] = compute_means_by_step(data, observed_vars(data))
         means[agent_type].to_csv(output_dir / MEANS_FILES[agent_type], index=False)
 
+    for space_name in SPACE_NAMES:
+        data = load_observer_data(input_dir, space_name, sim, kind="space")
+        if data.empty:
+            continue
+        # um espaço tem uma linha por cenário/réplica/período
+        means[space_name] = compute_means_by_step(data, observed_vars(data))
+        means[space_name].to_csv(output_dir / MEANS_FILES[space_name], index=False)
+
     print("Processamento concluído.")
     return means
 
 
 def load_means(output_dir):
-    """Lê as médias gravadas por process_outputs: (household_means, cg_means)."""
+    """Lê as médias gravadas por process_outputs: (household_means, cg_means).
+    As séries dos mercados são lidas por load_market_series."""
     loaded = []
     for agent_type in AGENT_TYPES:
         path = Path(output_dir) / MEANS_FILES[agent_type]
@@ -109,6 +122,16 @@ def load_means(output_dir):
             loaded.append(None)
             print(f"Arquivo {path.name} não encontrado.")
     return tuple(loaded)
+
+
+def load_market_series(output_dir):
+    """Lê as séries dos mercados gravadas por process_outputs: {space_name: df}"""
+    series = {}
+    for space_name in SPACE_NAMES:
+        path = Path(output_dir) / MEANS_FILES[space_name]
+        if path.exists():
+            series[space_name] = pd.read_csv(path)
+    return series
 
 
 def kernel_smooth(steps, values, bandwidth=KERNEL_BANDWIDTH):

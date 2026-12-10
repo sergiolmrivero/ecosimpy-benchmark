@@ -10,11 +10,11 @@
   "spaces": {
     "CG_Market": {
       "space_type": "CGMarket",
-      "has_observer": false
+      "has_observer": true
     },
     "Labor_Market": {
       "space_type": "LaborMarket",
-      "has_observer": false
+      "has_observer": true
     }
   },
   "agents": {

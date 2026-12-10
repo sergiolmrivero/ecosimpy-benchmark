@@ -234,13 +234,14 @@ class BalanceSheet:
             quantity: The amount of money to pay.
 
         Returns:
-            bool: True if the payment was successful, False otherwise.
+            bool: True (the payment is always made).
+
+        The cash may become negative (an overdraft: there are no banks
+        yet), so the money is always transferred and the total money
+        of the economy is kept.
         """
-        if self.have_money(quantity):
-            self.assets["cash"].c_quantity -= quantity
-            return True
-        else:
-            return False        
+        self.assets["cash"].c_quantity -= quantity
+        return True
 
     def receive(self, quantity):
         """

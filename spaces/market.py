@@ -32,6 +32,14 @@ class Market(Space):
         self.demand = {}
         self.accepted_offers = {}
 
+    def reset_statistics(self):
+        """Statistics of the period (observed variables of the market)"""
+        self.market_demand = sum(d.c_quantity for d in self.demand.values())
+        self.market_supply = sum(o.c_quantity for o in self.offers.values())
+        self.traded_qnt = 0.0
+        self.traded_value = 0.0
+        self.avg_price = 0.0
+
 
     def matching(self):
         """Matches each demand with the offers in the market.
@@ -43,6 +51,7 @@ class Market(Space):
         sold out; demands and offers with zero quantity do not trade. At the
         end of the matching the offers not sold are released.
         """
+        self.reset_statistics()
         while self.has_demand():
             a_demand = self.get_demand()
             buyer = a_demand.c_owner
@@ -60,6 +69,8 @@ class Market(Space):
                 contract = self.set_partial_offer(an_offer)
                 contract.c_quantity = min(an_offer.c_quantity, remaining_demand)
                 remaining_demand -= contract.c_quantity
+                self.traded_qnt += contract.c_quantity
+                self.traded_value += contract.ammount()
                 seller.offer_partially_accepted(self, buyer, contract)
                 self.accepted_offers[seller.name] = contract
 
@@ -73,6 +84,8 @@ class Market(Space):
             if self.accepted_offers:
                 buyer.get_accepted_offers(self.accepted_offers)
 
+        if self.traded_qnt > 0:
+            self.avg_price = self.traded_value / self.traded_qnt
         self.release_offers()
 
 
@@ -224,6 +237,32 @@ class CGMarket(Market):
     """
     def __init__(self, model, name):
         super().__init__(model, name)
+        self.dividends_pool = 0.0
+
+    def new_run(self):
+        super().new_run()
+        self.dividends_pool = 0.0
+
+    def collect_dividends(self, amount):
+        """A firm pays dividends to the market, that distributes them"""
+        self.dividends_pool += amount
+
+    def update(self):
+        """Matching, then the dividends of the period are distributed
+        to the households in proportion to their shares"""
+        self.matching()
+        self.distribute_dividends()
+
+    def distribute_dividends(self):
+        self.dividends = self.dividends_pool
+        self.dividends_pool = 0.0
+        owners = [agent for agent in self.agents.values()
+                  if hasattr(agent, "receive_dividends")]
+        total_shares = sum(owner.shares for owner in owners)
+        if self.dividends <= 0 or total_shares <= 0:
+            return
+        for owner in owners:
+            owner.receive_dividends(self.dividends * owner.shares / total_shares)
 
 
 class LaborMarket(Market):
@@ -240,6 +279,15 @@ class LaborMarket(Market):
     def new_run(self):
         super().new_run()
         self.allocated = False
+
+    def update(self):
+        """Matching, then the employment statistics of the period"""
+        self.matching()
+        workers = [agent for agent in self.agents.values()
+                   if hasattr(agent, "labor_contracted")]
+        self.employment = sum(w.labor_contracted.c_quantity for w in workers)
+        unemployed = sum(1 for w in workers if w.labor_contracted.c_quantity <= 0)
+        self.unemployment_rate = unemployed / len(workers) if workers else 0.0
 
     def initial_allocation(self):
         """Initial employment (once a run, before the first market).
