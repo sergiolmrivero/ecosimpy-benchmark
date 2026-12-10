@@ -53,10 +53,8 @@ class Household(EconomicAgent):
     def step(self):
         """Household Agent Step method
         """
-        if self.first_step:
-            self.eq.get_constants(self.active_scenario)
-            self.create_initial_values()
-            self.first_step = False
+        self.initialize()
+        self.get_a_space(self.labor_mkt_name).initial_allocation()
         self.create_expectations()
         self.compute_reservation_wages()
         self.check_if_unemployed()
@@ -66,6 +64,20 @@ class Household(EconomicAgent):
         self.pay_taxes()
         self.update_observed_vars()
 
+
+    def new_run(self):
+        """Resets the internal state for a new run"""
+        super().new_run()
+        self.first_step = True
+        self.bookkeeper = HHBookkeeper(self)
+
+    def initialize(self):
+        """Creates the initial values (once a run). It may be called
+        by the labor market before the household's first step"""
+        if self.first_step:
+            self.eq.get_constants(self.active_scenario)
+            self.create_initial_values()
+            self.first_step = False
 
     def create_initial_values(self):
 
@@ -97,8 +109,9 @@ class Household(EconomicAgent):
         if purchases.c_quantity > 0:
             self.pe_ht_1 = purchases.c_price
         self.bookkeeper.reset_consumption()
-        self.pe_ht = self.eq.zet(self.pe_ht,
-                               self.pe_ht_1)
+        # adaptive expectations: pe_t = pe_{t-1} + lambda * (p_{t-1} - pe_{t-1})
+        self.pe_ht = self.eq.zet(self.pe_ht_1,
+                               self.pe_ht)
     
 
     def compute_reservation_wages(self):
@@ -269,6 +282,8 @@ class Household(EconomicAgent):
 
     def is_employed(self):
         self.unemployed = False
+        # periods in unemployment restart
+        self.u_ht_n = 0
   
     
 

@@ -26,6 +26,12 @@ class Market(Space):
         """ """
         self.matching()
 
+    def new_run(self):
+        """A new run starts: the market is emptied"""
+        self.offers = {}
+        self.demand = {}
+        self.accepted_offers = {}
+
 
     def matching(self):
         """Matches each demand with the offers in the market.
@@ -229,5 +235,46 @@ class LaborMarket(Market):
 
     def __init__(self, model, name):
         super().__init__(model, name)
+        self.allocated = False
+
+    def new_run(self):
+        super().new_run()
+        self.allocated = False
+
+    def initial_allocation(self):
+        """Initial employment (once a run, before the first market).
+
+        The households that start employed (unemployed false in the
+        scenario) are allocated at random to the firms, at their reservation
+        wage, until the initial labor demand of the firms (Ndc_t) is met.
+        The employed households that do not find a firm start unemployed.
+        """
+        if self.allocated:
+            return
+        self.allocated = True
+
+        agents = list(self.agents.values())
+        for agent in agents:
+            if hasattr(agent, "initialize"):
+                agent.initialize()
+
+        needs = {firm: firm.Ndc_t for firm in agents
+                 if hasattr(firm, "labor_demand") and firm.Ndc_t > 0}
+        workers = [worker for worker in agents
+                   if hasattr(worker, "labor_contracted") and not worker.unemployed]
+        random.shuffle(workers)
+
+        for worker in workers:
+            if not needs:
+                break
+            firm = random.choice(list(needs))
+            contract = worker.create_labor(min(worker.labor_capacity, needs[firm]),
+                                           worker.wd_ht)
+            contract.c_owner = firm
+            firm.bookkeeper.add_to_workforce({worker.name: contract})
+            worker.got_job(self, contract)
+            needs[firm] -= contract.c_quantity
+            if needs[firm] <= 1e-9:
+                del needs[firm]
 
         

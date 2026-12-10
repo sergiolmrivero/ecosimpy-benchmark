@@ -323,7 +323,7 @@ class BalanceSheet:
         """
         Lp_ct = 0.0
 
-        for loan in self.loans:
+        for loan in self.loans.values():
             Lp_ct += loan.one_term_ammount()
 
         return Lp_ct        
@@ -351,15 +351,9 @@ class BalanceSheet:
         if not isinstance(equipment, CapitalGood):
             raise TypeError("Equipment must be an instance of the CapitalGood class")
         
-        if equipment.c_name in self.capital_stock:
+        if equipment.c_id in self.capital_stock:
             raise NameError("This equipment is already in the capital_stock")
-        else:
-            self.capital_stock[equipment.id] = equipment
-
-        if "capital" in self.assets:
-            self.assets["capital"].l_quantity += equipment
-        else:
-            self.assets["capital"] = CapitalGood(l_quantity=equipment)
+        self.capital_stock[equipment.c_id] = equipment
 
 
     def last_id(self):

@@ -228,7 +228,7 @@ class Loan(Good):
         self.n_term = n_term # number of payments 
         self.n_paid = 0   # number 
         self.value_paid = 0.0
-        self.ammount_due = c_quantity * (1 + c_price)^n_term
+        self.ammount_due = c_quantity * (1 + c_price)**n_term
         self.date_contract = datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
     
     def term_payment(self, a_value):
@@ -243,7 +243,7 @@ class Loan(Good):
 
     def one_term_ammount(self):
 
-        coef = self.c_price/(1 - (1 + self.c_price)^self.n_term)
+        coef = self.c_price/(1 - (1 + self.c_price)**(-self.n_term))
 
         return self.c_quantity*coef
 

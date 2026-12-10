@@ -51,6 +51,19 @@ class EconomicAgent(DiscreteEventAgent):
     def step(self):
         """Implemented by subclass"""
 
+    def set_active_scenario(self, a_scenario):
+        """EcoSimpy calls it at the start of each run (and scenario)"""
+        super().set_active_scenario(a_scenario)
+        self.new_run()
+
+    def new_run(self):
+        """A new run starts: EcoSimpy resets the scenario variables of the
+        agents, not the agent objects, so the internal state is reset here
+        (subclasses extend it). The spaces of the agent are reset too."""
+        for space in self.spaces.values():
+            if hasattr(space, "new_run"):
+                space.new_run()
+
     def get_contracted_offers(self, contracted_offers):
         """The agent get the contracted_offers"""
         self.contracted_offers = contracted_offers

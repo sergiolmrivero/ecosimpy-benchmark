@@ -46,9 +46,30 @@ class CGFirm(Firm):
         self.cg_mkt_name = "CG_Market"
         self.first = True
 
+        self.new_run_state()
+
+    def new_run_state(self):
+        """Internal state at the start of a run"""
+        self.first = True
+        self.periods = 0
         # sales in the consumer goods market in the current period
         self.sales_qnt = 0.0
         self.sales_value = 0.0
+
+    def new_run(self):
+        """Resets the internal state for a new run"""
+        super().new_run()
+        self.bookkeeper = CGFirmBookkeeper(self)
+        self.eq.set_bookkeeper(self.bookkeeper)
+        self.new_run_state()
+
+    def initialize(self):
+        """Creates the initial values (once a run). It may be called
+        by the labor market before the firm's first step"""
+        if self.first:
+            self.eq.get_constants(self.active_scenario)
+            self.create_initial_values()
+            self.first = False
      
 
 
@@ -56,12 +77,11 @@ class CGFirm(Firm):
         """ Consumer Goods Firm Step 
         """
    
-        if self.first:
-            self.eq.get_constants(self.active_scenario)
-            self.create_initial_values()
-            self.first = False
-        else:
+        self.initialize()
+        self.get_a_space(self.labor_mkt_name).initial_allocation()
+        if self.periods > 0:
             self.register_sales()
+        self.periods += 1
 
         self.create_expectations()
         self.compute_desired_output()
@@ -112,15 +132,18 @@ class CGFirm(Firm):
         average_wage = self.bookkeeper.average_wage()
         if average_wage is not None:
             self.W_ct = average_wage
+        self.Sq_ct = self.S_ct.c_quantity
+        self.p_ct = self.y_ct.c_price
 
 
     def create_expectations(self):
         """Agent Creates Expectations
         """
-        self.Se_ct = self.eq.zet(self.Se_ct, 
-                                          self.Se_ct_1)
-        # Expected sales
+        # Expected sales adapt to the sales of the last period:
+        # Se_t = Se_{t-1} + lambda * (S_{t-1} - Se_{t-1})
         self.Se_ct_1 = self.Se_ct
+        self.Se_ct = self.eq.zet(self.S_ct.c_quantity,
+                                 self.Se_ct_1)
 
     def compute_desired_output(self):
         """ Firms compute desired input levels 
@@ -207,12 +230,16 @@ class CGFirm(Firm):
                                   )
 
 
-        ## Compute price 
-        self.y_ct.c_price =self.eq.pt(self.mu_ct,
-                                      self.W_ct,
-                                      self.Ndc_t,
-                                      self.y_ct.c_quantity+1  # Cannot be zero???
-                                     )
+        ## Compute price: mark-up over the expected unit labor cost
+        ## (without desired output the price and unit cost are kept)
+        if self.yd_ct.c_quantity > 0:
+            self.uc_ct = self.eq.uvc(self.W_ct,
+                                     self.Ndc_t,
+                                     self.yd_ct.c_quantity)
+            self.y_ct.c_price = self.eq.pt(self.mu_ct,
+                                           self.W_ct,
+                                           self.Ndc_t,
+                                           self.yd_ct.c_quantity)
         
     def compute_total_costs(self): # aqui
         """CG Firms compute the total costs:
@@ -229,7 +256,8 @@ class CGFirm(Firm):
         """CG Firms compute their rate of capacity growth 
         """
 
-        self.g_ct = self.eq.g_ct(self.R_ct, self.ud_ct)
+        # profit rate of the last period
+        self.g_ct = self.eq.g_ct(self.r_ct, self.ud_ct)
 
 
 
@@ -269,8 +297,8 @@ class CGFirm(Firm):
         """CG firm produce consumption goods"""
         # NOTE: This method is just to test the market. Needs developing
     
+        # the price of the production is the one set in set_output_price
         self.y_ct.c_quantity=self.yd_ct.c_quantity
-        self.y_ct.c_price=self.yd_ct.c_price
         self.update_inventory(self.y_ct)
         
 
@@ -303,7 +331,8 @@ class CGFirm(Firm):
 
         self.inv_ct_1.c_quantity = self.inv_ct.c_quantity
 
-        self.inv_ct.c_price = (self.inv_ct.c_price + y.c_price)/2
+        # the inventory is offered at the current price
+        self.inv_ct.c_price = y.c_price
         self.inv_ct.c_quantity = self.inv_ct.c_quantity + y.c_quantity
 
     
@@ -317,12 +346,20 @@ class CGFirm(Firm):
         self.N_ct = self.bookkeeper.workforce_size()
 
     def compute_total_revenue(self):
+        """Revenue: sales of the last period + interest on deposits (no banks
+        yet: 0) + change in inventories valued at unit cost"""
 
-        self.R_ct = self.eq.R_ct()
+        sales_value = self.S_ct.c_quantity * self.S_ct.c_price
+        delta_inventory = self.uc_ct * (self.inv_ct.c_quantity - self.inv_q_last)
+        self.inv_q_last = self.inv_ct.c_quantity
+        self.R_ct = self.eq.R_ct(sales_value, 0.0, delta_inventory)
 
     def compute_total_profits(self):
+        """Profits and profit rate (profits / value of the capital stock)"""
 
-        self.eq.pi_ct(self.R_ct, self.C_ct)
+        self.pi_ct = self.eq.pi_ct(self.R_ct, self.C_ct)
+        capital_value = self.K_ct.c_quantity * self.K_ct.c_price
+        self.r_ct = self.pi_ct / capital_value if capital_value > 0 else 0.0
 
 
 
@@ -346,36 +383,15 @@ class CGFirm(Firm):
 
         TODO: This will be changed to calibration in initialization.
         """
-        # Inventory (inv_ct)
-        initial_inventory_qnt = rnd.randint(10,500)
-        initial_inventory_price = rnd.randint(1,5)
-        self.inv_ct= self.create_initial_inventory(initial_inventory_qnt,
-                                            initial_inventory_price)
+        # Calibration: the initial values are consistent with the expected
+        # sales (Se_ct), the mark-up (mu_ct) and the wage (W_ct) of the
+        # scenario (agents_init): inventories are the desired share (nu) of
+        # expected sales, production and sales equal expected sales, labor
+        # demand is the labor for full capacity utilization and the price is
+        # the mark-up over the unit labor cost.
 
-        # Inventory t-1 (inv_ct_1)
-        initial_inventory_t_1_qnt = rnd.randint(10,500)
-        initial_inventory_t_1_price = rnd.randint(1,5)
-        self.inv_ct_1= self.create_initial_inventory(initial_inventory_t_1_qnt,
-                                            initial_inventory_t_1_price)
-
-
-        # Desired output (yd_ct)
-        initial_desired_production_qnt = rnd.randint(70,100)
-        initial_desired_production_price = rnd.randint(1,5)
-        self.yd_ct = self.create_initial_production(initial_desired_production_qnt,
-                                                  initial_desired_production_price)
-
-
-        # Production (output) (y_ct)
-        initial_production_qnt = rnd.randint(70,100)
-        initial_production_price = rnd.randint(1,5)
-        self.y_ct = self.create_initial_production(initial_production_qnt,
-                                                  initial_production_price)
-        
-        # Expected Sales
-        self.Se_ct = rnd.randint(70,100)
-        self.Se_ct_1 = rnd.randint(70,100)
-        
+        # Expected Sales (Se_ct comes from the scenario)
+        self.Se_ct_1 = self.Se_ct
 
         # Capital
         # Capital Stock need to be  actually a dict. 
@@ -385,21 +401,44 @@ class CGFirm(Firm):
         initial_K_stock_price = rnd.randint(2,5)
         self.K_ct = self.create_initial_K_stock(initial_K_stock_qnt,
                                              initial_K_stock_price)
+        self.K_ct.c_id = self.bookkeeper.balance_sheet.last_id() + 1
+        self.bookkeeper.balance_sheet.add_equipment(self.K_ct)
 
+        # Labor demand for full capacity utilization
+        self.ud_ct = 1.0
+        self.Ndc_t = self.eq.ndct(self.K_ct.c_quantity, self.ud_ct)
+        self.Ndc_t_1 = self.Ndc_t
+
+        # Unit labor cost and price
+        self.uc_ct = self.eq.uvc(self.W_ct, self.Ndc_t, self.Se_ct)
+        initial_price = self.eq.pt(self.mu_ct, self.W_ct, self.Ndc_t, self.Se_ct)
+
+        # Inventory (inv_ct) and inventory t-1 (inv_ct_1)
+        initial_inventory_qnt = self.eq.nu * self.Se_ct
+        self.inv_ct = self.create_initial_inventory(initial_inventory_qnt,
+                                                    initial_price)
+        self.inv_ct_1 = self.create_initial_inventory(initial_inventory_qnt,
+                                                      initial_price)
+        self.inv_q_last = self.inv_ct.c_quantity
+
+        # Desired output (yd_ct) and production (output) (y_ct)
+        self.yd_ct = self.create_initial_production(self.Se_ct,
+                                                    initial_price)
+        self.y_ct = self.create_initial_production(self.Se_ct,
+                                                   initial_price)
 
         # Sales
-        initial_sales_qnt = rnd.randint(50,90)
-        initial_sales_price = rnd.randint(1,5)
-        self.S_ct = self.create_initial_sales(initial_sales_qnt, 
-                                             initial_sales_price)
-        
-        ## Generate initial salaries (W_ct)
-#        self.ud_ct = rnd.randint(1,5)
-        self.Ndc_t = rnd.randint(10, 50)
-        self.Ndc_t_1 = rnd.randint(10, 50)
+        self.S_ct = self.create_initial_sales(self.Se_ct,
+                                              initial_price)
+
+        # Profits and profit rate (the normal profit rate at the start)
+        self.pi_ct = 0.0
+        self.r_ct = self.eq.r_bar
+
+        # the labor demand is not an asset: the labor contracted is
+        # registered in the workforce
         self.labor_demand = self.create_initial_labor_demand(self.Ndc_t, 
                                                              self.W_ct)
-        self.bookkeeper.include_asset(self.labor_demand)
    
     def create_initial_inventory(self, quantity, price):
         """Firm creates intitial production of goods

@@ -66,6 +66,10 @@
           "kappa": {
             "var_type": "deterministic",
             "var_value": 20
+          },
+          "sigma_fn": {
+            "var_type": "deterministic",
+            "var_value": 0.01
           }
         }
       },
@@ -156,7 +160,7 @@
           },
           "Se_ct": {
             "var_type": "stochastic",
-            "var_dist": "np.random.lognormal(1.0, 0.03)",
+            "var_dist": "np.random.randint(70,100)",
             "observed": true
           },
           "desired_output": {
@@ -176,12 +180,12 @@
           },
           "W_ct": {
             "var_type": "stochastic",
-            "var_dist": "np.random.randint(10, 50)",
+            "var_dist": "np.random.lognormal(1.0, 0.03)",
             "observed": true
           },
           "mu_ct": {
             "var_type": "stochastic",
-            "var_dist": "np.random.lognormal(1.0,0.03)",
+            "var_dist": "np.random.normal(0.318857, 0.01)",
             "observed": true
           },
           "C_ct": {
@@ -202,6 +206,26 @@
           "g_ct": {
             "var_type": "stochastic",
             "var_dist": "np.random.randint(1,10)",
+            "observed": true
+          },
+          "pi_ct": {
+            "var_type": "deterministic",
+            "var_value": 0.0,
+            "observed": true
+          },
+          "r_ct": {
+            "var_type": "deterministic",
+            "var_value": 0.0,
+            "observed": true
+          },
+          "Sq_ct": {
+            "var_type": "deterministic",
+            "var_value": 0.0,
+            "observed": true
+          },
+          "p_ct": {
+            "var_type": "deterministic",
+            "var_value": 0.0,
             "observed": true
           }
         }

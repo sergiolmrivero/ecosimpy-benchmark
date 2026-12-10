@@ -71,6 +71,15 @@ class Equations():
         # duration of the capital
         self.kappa = self.active_scenario.get_scenario_variable("kappa")
 
+        # standard deviation of the adjustment shocks (mark-up, reservation wage)
+        self.sigma_fn = getattr(self.active_scenario, "sigma_fn", None) or 0.01
+
+
+    def fn(self):
+        """Adjustment shock: folded normal, FN = |N(0, sigma_fn)|"""
+
+        return abs(np.random.normal(0.0, self.sigma_fn))
+
 
     def set_bookkeeper(self, bookkeeper):
         """Set the bookkeeper for equations"""
@@ -152,17 +161,13 @@ class Equations():
             number: new mark-up
         """
 
-        FN_mu = np.random.lognormal(1.0, 0.03)
-        # without sales the inventories are too high
+        # mu_t = mu_{t-1} * (1 +/- FN): the mark-up rises when inventories
+        # are below the desired share of sales and falls otherwise
+        # (without sales the inventories are too high)
+        FN_mu = self.fn()
         if s_et > 0 and inv_t_1/s_et <= self.nu:
-            mu_t = mu_xt + (1 + FN_mu)
-        else:
-            mu_t = mu_xt + (1 - FN_mu)
-        
-        if mu_t < 0:
-            return mu_xt
-        else:
-            return mu_t
+            return mu_xt * (1 + FN_mu)
+        return mu_xt * (1 - FN_mu)
         
     def sales(self, s_ct):
         """Calculate sales value
@@ -266,28 +271,21 @@ class CGFirmEquations(Equations):
         
         return self.bookkeeper.capital_costs(self.kappa)
 
-    def R_ct(self):
-        """Total Revenue"""
+    def R_ct(self, sales_value, interest_on_deposits, delta_inventory_value):
+        """Total Revenue: sales + interest on deposits
+        + change in the value of inventories (valued at unit cost)"""
 
-        return self.S_ct() + self.Id_ct() + self.Inv_ct()
-    
-    def S_ct(self):
-        """Sales Revenues"""
-        return np.random.random() #change on implementation
+        return sales_value + interest_on_deposits + delta_inventory_value
 
-    def Id_ct(self):
-        """Interest on deposits"""
-        return np.random.random() #change on implementation
-
-    def Inv_ct(self):
-        """Difference on inventory costs"""
-        return np.random.random() #change on implementation
-
-    def g_ct(self, R_ct, ud_ct):
+    def g_ct(self, r_ct, ud_ct):
         """Calculates the desired productive capacity growth
+
+        Args:
+            r_ct (number): profit rate (of the last period)
+            ud_ct (number): rate of capacity utilization
         """
 
-        return self.gamma_1*((R_ct - self.r_bar)/self.r_bar) + self.gamma_2*((ud_ct - self.u_bar)/self.u_bar)
+        return self.gamma_1*((r_ct - self.r_bar)/self.r_bar) + self.gamma_2*((ud_ct - self.u_bar)/self.u_bar)
 
     def pi_ct(self, R_ct, C_ct):
         """
@@ -351,14 +349,8 @@ class HHEquations(Equations):
 
     def wd_ht(self, wd_ht_1, u_ht_n):
 
-        FN_w = np.random.lognormal(1.0, 0.03)
-        
-        if FN_w > 1:
-            FN_w = FN_w - 1
+        FN_w = self.fn()
 
-        ## The step needs to be very low
-        FN_w = FN_w/200
-      
 
         if u_ht_n > 1:
             self.wdht = wd_ht_1*(1 - FN_w)
