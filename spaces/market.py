@@ -417,6 +417,8 @@ class CreditMarket(Market):
         for agent in agents:
             if hasattr(agent, "deposit_bank"):
                 random.choice(self.banks).add_client(agent)
+        for agent in agents:
+            self.initial_loans(agent)
 
         bonds = {}
         reserves = 0.0
@@ -439,6 +441,22 @@ class CreditMarket(Market):
             government.set_initial_bonds(bonds)
         self.avg_il = sum(bank.il_bt for bank in self.banks) / len(self.banks)
         self.avg_id = sum(bank.id_bt for bank in self.banks) / len(self.banks)
+
+    def initial_loans(self, firm):
+        """Initial loans of a firm (L_ct or L_kt, from scenarios.json), in
+        the stationary state: the firm took a loan of principal P in each of
+        the last eta - 1 periods, and has repaid k / eta of the loan taken
+        k periods ago (k = 1 ... eta - 1), so that L = P (eta - 1) / 2 and the
+        new loan of each period (P) equals the principal repayments. Each
+        loan is given by a bank chosen at random."""
+        stock = getattr(firm, "L_ct", None) if hasattr(firm, "inv_ct") else getattr(firm, "L_kt", None)
+        if not stock or stock <= 0 or not hasattr(firm, "got_loan"):
+            return
+        eta = int(self.banks[0].eq.eta)
+        principal = 2 * stock / (eta - 1)
+        for k in range(1, eta):
+            bank = random.choice(self.banks)
+            bank.add_initial_loan(firm, principal, principal * (1 - k / eta))
 
     def update(self):
         """Statistics of the period"""

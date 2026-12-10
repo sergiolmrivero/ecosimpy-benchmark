@@ -21,7 +21,7 @@
           },
           "l_k": {
             "var_type": "deterministic",
-            "var_value": 0.1
+            "var_value": 6.4
           },
           "mu_k": {
             "var_type": "deterministic",
@@ -29,11 +29,11 @@
           },
           "mu_n": {
             "var_type": "deterministic",
-            "var_value": 0.123459
+            "var_value": 2
           },
           "r_bar": {
             "var_type": "deterministic",
-            "var_value": 0.4345
+            "var_value": 0.02648
           },
           "u_bar": {
             "var_type": "deterministic",
@@ -49,7 +49,7 @@
           },
           "upsilon": {
             "var_type": "deterministic",
-            "var_value": 0.02
+            "var_value": 0.05
           },
           "mu_ct": {
             "var_type": "deterministic",
@@ -69,15 +69,15 @@
           },
           "sigma_fn": {
             "var_type": "deterministic",
-            "var_value": 0.01
+            "var_value": 0.0094
           },
           "alpha_1": {
             "var_type": "deterministic",
-            "var_value": 0.9
+            "var_value": 0.38581
           },
           "alpha_2": {
             "var_type": "deterministic",
-            "var_value": 0.025
+            "var_value": 0.25
           },
           "rho": {
             "var_type": "deterministic",
@@ -85,7 +85,7 @@
           },
           "firm_cash_periods": {
             "var_type": "deterministic",
-            "var_value": 1.0
+            "var_value": 1
           },
           "tau_h": {
             "var_type": "deterministic",
@@ -105,11 +105,11 @@
           },
           "g_share": {
             "var_type": "deterministic",
-            "var_value": 0.174308
+            "var_value": 0.17
           },
           "i_b": {
             "var_type": "deterministic",
-            "var_value": 0.005
+            "var_value": 0.0025
           },
           "i_a": {
             "var_type": "deterministic",
@@ -125,11 +125,11 @@
           },
           "cr_target": {
             "var_type": "deterministic",
-            "var_value": 0.06
+            "var_value": 0.17996
           },
           "lr_target": {
             "var_type": "deterministic",
-            "var_value": 0.08
+            "var_value": 0.258026342
           },
           "zeta": {
             "var_type": "deterministic",
@@ -145,19 +145,27 @@
           },
           "eps_d": {
             "var_type": "deterministic",
-            "var_value": 4.0
+            "var_value": 4.62098
           },
           "credit_sample": {
             "var_type": "deterministic",
-            "var_value": 2
+            "var_value": 3
           },
           "mu_kt": {
             "var_type": "deterministic",
-            "var_value": 0.2
+            "var_value": 0.075
           },
           "tau_k": {
             "var_type": "deterministic",
             "var_value": 0.18
+          },
+          "zeta_c": {
+            "var_type": "deterministic",
+            "var_value": -0.080194
+          },
+          "zeta_k": {
+            "var_type": "deterministic",
+            "var_value": 18.738233
           }
         }
       },
@@ -205,7 +213,7 @@
           },
           "dividends": {
             "var_type": "deterministic",
-            "var_value": 834.332269,
+            "var_value": 2325.58513,
             "observed": true,
             "description": "dividendos distribuídos às famílias"
           }
@@ -253,7 +261,7 @@
           },
           "employment": {
             "var_type": "deterministic",
-            "var_value": 4600.0,
+            "var_value": 7360.0,
             "observed": true,
             "description": "trabalho contratado (total)"
           },
@@ -265,7 +273,7 @@
           },
           "avg_wage": {
             "var_type": "deterministic",
-            "var_value": 1.0,
+            "var_value": 5.0,
             "observed": true,
             "description": "salário médio dos contratos"
           }
@@ -283,31 +291,31 @@
           },
           "market_demand": {
             "var_type": "deterministic",
-            "var_value": 22.180031,
+            "var_value": 2000.0,
             "observed": true,
             "description": "quantidade demandada no período"
           },
           "market_supply": {
             "var_type": "deterministic",
-            "var_value": 24.398034,
+            "var_value": 2200.0,
             "observed": true,
             "description": "quantidade ofertada no período"
           },
           "traded_qnt": {
             "var_type": "deterministic",
-            "var_value": 22.180031,
+            "var_value": 2000.0,
             "observed": true,
             "description": "quantidade negociada no período"
           },
           "traded_value": {
             "var_type": "deterministic",
-            "var_value": 215.585615,
+            "var_value": 5375.0,
             "observed": true,
             "description": "valor negociado no período"
           },
           "avg_price": {
             "var_type": "deterministic",
-            "var_value": 9.719807,
+            "var_value": 2.6875,
             "observed": true,
             "description": "preço médio dos negócios do período"
           }
@@ -327,37 +335,37 @@
           },
           "loans": {
             "var_type": "deterministic",
-            "var_value": 0.0,
+            "var_value": 55986.536414,
             "observed": true,
             "description": "empréstimos (total)"
           },
           "deposits": {
             "var_type": "deterministic",
-            "var_value": 28212.007598,
+            "var_value": 148491.489747,
             "observed": true,
             "description": "depósitos (total)"
           },
           "reserves": {
             "var_type": "deterministic",
-            "var_value": 2256.960608,
+            "var_value": 38314.715917,
             "observed": true,
             "description": "reservas (total)"
           },
           "bonds_banks": {
             "var_type": "deterministic",
-            "var_value": 28776.247749,
+            "var_value": 68110.11103,
             "observed": true,
             "description": "títulos dos bancos"
           },
           "bonds_cb": {
             "var_type": "deterministic",
-            "var_value": 2256.960608,
+            "var_value": 38314.715917,
             "observed": true,
             "description": "títulos do banco central"
           },
           "net_worth_banks": {
             "var_type": "deterministic",
-            "var_value": 282.120076,
+            "var_value": 13919.873615,
             "observed": true,
             "description": "patrimônio dos bancos (total)"
           },
@@ -789,12 +797,12 @@
           },
           "wd_ht": {
             "var_type": "stochastic",
-            "var_dist": "np.random.lognormal(-0.001248, 0.049969)",
+            "var_dist": "np.random.lognormal(1.608189, 0.049969)",
             "observed": true
           },
           "wd_ht_1": {
             "var_type": "stochastic",
-            "var_dist": "np.random.lognormal(-0.001248, 0.049969)",
+            "var_dist": "np.random.lognormal(1.608189, 0.049969)",
             "observed": true
           },
           "u_ht_n": {
@@ -804,17 +812,17 @@
           },
           "pe_ht": {
             "var_type": "stochastic",
-            "var_dist": "np.random.lognormal(2.578102, 0.049969)",
+            "var_dist": "np.random.lognormal(0.028657, 0.049969)",
             "observed": true
           },
           "pe_ht_1": {
             "var_type": "stochastic",
-            "var_dist": "np.random.lognormal(2.578102, 0.049969)",
+            "var_dist": "np.random.lognormal(0.028657, 0.049969)",
             "observed": true
           },
           "cash": {
             "var_type": "stochastic",
-            "var_dist": "np.random.lognormal(1.364210, 0.049969)",
+            "var_dist": "np.random.lognormal(2.303148, 0.049969)",
             "observed": true
           },
           "shares": {
@@ -825,49 +833,49 @@
           },
           "div_ht": {
             "var_type": "deterministic",
-            "var_value": 0.166866,
+            "var_value": 0.290698,
             "observed": true,
             "description": "dividendos recebidos no período anterior"
           },
           "int_ht": {
             "var_type": "deterministic",
-            "var_value": 0.009794,
+            "var_value": 0.025045,
             "observed": true,
             "description": "juros sobre depósitos recebidos no período anterior"
           },
           "dole_ht": {
             "var_type": "deterministic",
-            "var_value": 0.032,
+            "var_value": 0.16,
             "observed": true,
             "description": "seguro-desemprego recebido no período anterior (média no estado estacionário)"
           },
           "income": {
             "var_type": "deterministic",
-            "var_value": 1.09666,
+            "var_value": 4.915743,
             "observed": true,
             "description": "renda bruta (5.3); calculada pelo modelo a cada período; o valor inicial é o do estado estacionário"
           },
           "yd_ht": {
             "var_type": "deterministic",
-            "var_value": 0.931261,
+            "var_value": 4.19091,
             "observed": true,
             "description": "renda disponível (5.4); calculada pelo modelo a cada período; o valor inicial é o do estado estacionário"
           },
           "T_ht": {
             "var_type": "deterministic",
-            "var_value": 0.197399,
+            "var_value": 0.884834,
             "observed": true,
             "description": "impostos pagos; calculada pelo modelo a cada período; o valor inicial é o do estado estacionário"
           },
           "demand_qnt": {
             "var_type": "deterministic",
-            "var_value": 0.070976,
+            "var_value": 4.0,
             "observed": true,
             "description": "calculada pelo modelo a cada período; o valor inicial é o do estado estacionário"
           },
           "c_ht": {
             "var_type": "deterministic",
-            "var_value": 0.070976,
+            "var_value": 4.0,
             "observed": true,
             "description": "bens comprados no período anterior"
           }
@@ -875,22 +883,22 @@
         "CGFirm": {
           "Se_ct": {
             "var_type": "stochastic",
-            "var_dist": "np.random.lognormal(1.265362, 0.049969)",
+            "var_dist": "np.random.lognormal(5.767073, 0.049969)",
             "observed": true
           },
           "kc_t": {
             "var_type": "stochastic",
-            "var_dist": "np.random.lognormal(1.488506, 0.049969)",
+            "var_dist": "np.random.lognormal(5.990216, 0.049969)",
             "observed": true
           },
           "pk_ct": {
             "var_type": "stochastic",
-            "var_dist": "np.random.lognormal(2.272917, 0.049969)",
+            "var_dist": "np.random.lognormal(0.987363, 0.049969)",
             "observed": true
           },
           "W_ct": {
             "var_type": "stochastic",
-            "var_dist": "np.random.lognormal(-0.001248, 0.049969)",
+            "var_dist": "np.random.lognormal(1.608189, 0.049969)",
             "observed": true
           },
           "mu_ct": {
@@ -900,7 +908,7 @@
           },
           "cash": {
             "var_type": "stochastic",
-            "var_dist": "np.random.lognormal(4.409022, 0.049969)",
+            "var_dist": "np.random.lognormal(6.361287, 0.049969)",
             "observed": true
           },
           "ud_ct": {
@@ -911,67 +919,67 @@
           },
           "desired_output": {
             "var_type": "deterministic",
-            "var_value": 3.548805,
+            "var_value": 320.0,
             "observed": true,
             "description": "calculada pelo modelo a cada período; o valor inicial é o do estado estacionário"
           },
           "Ndc_t": {
             "var_type": "deterministic",
-            "var_value": 35.488049,
+            "var_value": 50.0,
             "observed": true,
             "description": "calculada pelo modelo a cada período; o valor inicial é o do estado estacionário"
           },
           "N_ct": {
             "var_type": "deterministic",
-            "var_value": 35.488049,
+            "var_value": 50.0,
             "observed": true,
             "description": "calculada pelo modelo a cada período; o valor inicial é o do estado estacionário"
           },
           "p_ct": {
             "var_type": "deterministic",
-            "var_value": 13.18857,
+            "var_value": 1.030357,
             "observed": true,
             "description": "calculada pelo modelo a cada período; o valor inicial é o do estado estacionário"
           },
           "uc_ct": {
             "var_type": "deterministic",
-            "var_value": 10.0,
+            "var_value": 0.78125,
             "observed": true,
             "description": "calculada pelo modelo a cada período; o valor inicial é o do estado estacionário"
           },
           "Sq_ct": {
             "var_type": "deterministic",
-            "var_value": 3.548805,
+            "var_value": 320.0,
             "observed": true,
             "description": "calculada pelo modelo a cada período; o valor inicial é o do estado estacionário"
           },
           "invq_ct": {
             "var_type": "deterministic",
-            "var_value": 0.35488,
+            "var_value": 32.0,
             "observed": true,
             "description": "calculada pelo modelo a cada período; o valor inicial é o do estado estacionário"
           },
           "R_ct": {
             "var_type": "deterministic",
-            "var_value": 47.009392,
+            "var_value": 331.163536,
             "observed": true,
             "description": "calculada pelo modelo a cada período; o valor inicial é o do estado estacionário"
           },
           "C_ct": {
             "var_type": "deterministic",
-            "var_value": 37.643906,
+            "var_value": 308.283392,
             "observed": true,
             "description": "calculada pelo modelo a cada período; o valor inicial é o do estado estacionário"
           },
           "pi_ct": {
             "var_type": "deterministic",
-            "var_value": 9.365486,
+            "var_value": 22.880144,
             "observed": true,
             "description": "calculada pelo modelo a cada período; o valor inicial é o do estado estacionário"
           },
           "r_ct": {
             "var_type": "deterministic",
-            "var_value": 0.4345,
+            "var_value": 0.02648,
             "observed": true,
             "description": "calculada pelo modelo a cada período; o valor inicial é o do estado estacionário"
           },
@@ -983,31 +991,31 @@
           },
           "div_ct": {
             "var_type": "deterministic",
-            "var_value": 7.679699,
+            "var_value": 18.761718,
             "observed": true,
             "description": "calculada pelo modelo a cada período; o valor inicial é o do estado estacionário"
           },
           "i_ct": {
             "var_type": "deterministic",
-            "var_value": 0.2218,
+            "var_value": 20.0,
             "observed": true,
             "description": "capital comprado no período anterior (unidades)"
           },
           "I_ct": {
             "var_type": "deterministic",
-            "var_value": 2.155856,
+            "var_value": 53.75,
             "observed": true,
             "description": "investimento do período anterior (valor)"
           },
           "id_ct": {
             "var_type": "deterministic",
-            "var_value": 0.2218,
+            "var_value": 20.0,
             "observed": true,
             "description": "demanda real de capital (2.26); calculada pelo modelo a cada período; o valor inicial é o do estado estacionário"
           },
           "Id_ct_e": {
             "var_type": "deterministic",
-            "var_value": 2.155856,
+            "var_value": 53.75,
             "observed": true,
             "description": "demanda nominal de capital (2.27); calculada pelo modelo a cada período; o valor inicial é o do estado estacionário"
           },
@@ -1019,169 +1027,169 @@
           },
           "T_ct": {
             "var_type": "deterministic",
-            "var_value": 1.685787,
+            "var_value": 4.118426,
             "observed": true,
             "description": "impostos sobre lucros (2.20); calculada pelo modelo a cada período; o valor inicial é o do estado estacionário"
           },
           "OCF_ct": {
             "var_type": "deterministic",
-            "var_value": 9.835555,
+            "var_value": 14.944837,
             "observed": true,
             "description": "fluxo de caixa operacional (2.23); calculada pelo modelo a cada período; o valor inicial é o do estado estacionário"
           },
           "Id_ct": {
             "var_type": "deterministic",
-            "var_value": 0.205729,
+            "var_value": 1.449286,
             "observed": true,
             "description": "juros sobre depósitos (2.17); calculada pelo modelo a cada período; o valor inicial é o do estado estacionário"
           },
           "LD_ct": {
             "var_type": "deterministic",
-            "var_value": 0.0,
+            "var_value": 57.56688,
             "observed": true,
             "description": "demanda de crédito (2.28); calculada pelo modelo a cada período; o valor inicial é o do estado estacionário"
           },
           "new_loans": {
             "var_type": "deterministic",
-            "var_value": 0.0,
+            "var_value": 57.56688,
             "observed": true,
             "description": "empréstimos obtidos no período"
           },
           "L_ct": {
             "var_type": "deterministic",
-            "var_value": 0.0,
+            "var_value": 546.885364,
             "observed": true,
-            "description": "estoque de empréstimos"
+            "description": "estoque de empréstimos (eta - 1 empréstimos do estado estacionário, dados pelo mercado de crédito)"
           }
         },
         "KGFirm": {
           "Se_kt": {
             "var_type": "stochastic",
-            "var_dist": "np.random.lognormal(0.102212, 0.049969)",
+            "var_dist": "np.random.lognormal(4.603922, 0.049969)",
             "observed": true
           },
           "W_kt": {
             "var_type": "stochastic",
-            "var_dist": "np.random.lognormal(-0.001248, 0.049969)",
+            "var_dist": "np.random.lognormal(1.608189, 0.049969)",
             "observed": true
           },
           "mu_kt": {
             "var_type": "stochastic",
-            "var_dist": "np.random.lognormal(-1.610686, 0.049969)",
+            "var_dist": "np.random.lognormal(-2.591516, 0.049969)",
             "observed": true
           },
           "cash": {
             "var_type": "stochastic",
-            "var_dist": "np.random.lognormal(2.982513, 0.049969)",
+            "var_dist": "np.random.lognormal(6.250174, 0.049969)",
             "observed": true
           },
           "desired_output": {
             "var_type": "deterministic",
-            "var_value": 1.109002,
+            "var_value": 100.0,
             "observed": true,
             "description": "calculada pelo modelo a cada período; o valor inicial é o do estado estacionário"
           },
           "Ndc_t": {
             "var_type": "deterministic",
-            "var_value": 8.982734,
+            "var_value": 50.0,
             "observed": true,
             "description": "demanda de trabalho (3.3); calculada pelo modelo a cada período; o valor inicial é o do estado estacionário"
           },
           "N_kt": {
             "var_type": "deterministic",
-            "var_value": 8.982734,
+            "var_value": 50.0,
             "observed": true,
             "description": "calculada pelo modelo a cada período; o valor inicial é o do estado estacionário"
           },
           "p_kt": {
             "var_type": "deterministic",
-            "var_value": 9.719807,
+            "var_value": 2.6875,
             "observed": true,
             "description": "preço do bem de capital (3.9); calculada pelo modelo a cada período; o valor inicial é o do estado estacionário"
           },
           "uc_kt": {
             "var_type": "deterministic",
-            "var_value": 8.099839,
+            "var_value": 2.5,
             "observed": true,
             "description": "calculada pelo modelo a cada período; o valor inicial é o do estado estacionário"
           },
           "Sq_kt": {
             "var_type": "deterministic",
-            "var_value": 1.109002,
+            "var_value": 100.0,
             "observed": true,
             "description": "calculada pelo modelo a cada período; o valor inicial é o do estado estacionário"
           },
           "invq_kt": {
             "var_type": "deterministic",
-            "var_value": 0.1109,
+            "var_value": 10.0,
             "observed": true,
             "description": "calculada pelo modelo a cada período; o valor inicial é o do estado estacionário"
           },
           "R_kt": {
             "var_type": "deterministic",
-            "var_value": 10.828686,
+            "var_value": 270.046875,
             "observed": true,
             "description": "receitas (3.13); calculada pelo modelo a cada período; o valor inicial é o do estado estacionário"
           },
           "C_kt": {
             "var_type": "deterministic",
-            "var_value": 8.982734,
+            "var_value": 250.537987,
             "observed": true,
             "description": "custos (3.10); calculada pelo modelo a cada período; o valor inicial é o do estado estacionário"
           },
           "pi_kt": {
             "var_type": "deterministic",
-            "var_value": 1.845952,
+            "var_value": 19.508888,
             "observed": true,
             "description": "lucros (3.17); calculada pelo modelo a cada período; o valor inicial é o do estado estacionário"
           },
           "T_kt": {
             "var_type": "deterministic",
-            "var_value": 0.332271,
+            "var_value": 3.5116,
             "observed": true,
             "description": "impostos (3.18); calculada pelo modelo a cada período; o valor inicial é o do estado estacionário"
           },
           "div_kt": {
             "var_type": "deterministic",
-            "var_value": 1.513681,
+            "var_value": 15.997288,
             "observed": true,
             "description": "dividendos (3.19); calculada pelo modelo a cada período; o valor inicial é o do estado estacionário"
           },
           "OCF_kt": {
             "var_type": "deterministic",
-            "var_value": 1.513681,
+            "var_value": 9.165709,
             "observed": true,
             "description": "fluxo de caixa operacional (3.21); calculada pelo modelo a cada período; o valor inicial é o do estado estacionário"
           },
           "Id_kt": {
             "var_type": "deterministic",
-            "var_value": 0.049405,
+            "var_value": 1.296875,
             "observed": true,
             "description": "juros sobre depósitos (3.15); calculada pelo modelo a cada período; o valor inicial é o do estado estacionário"
           },
           "LD_kt": {
             "var_type": "deterministic",
-            "var_value": 0.0,
+            "var_value": 6.831579,
             "observed": true,
             "description": "demanda de crédito (3.22); calculada pelo modelo a cada período; o valor inicial é o do estado estacionário"
           },
           "new_loans": {
             "var_type": "deterministic",
-            "var_value": 0.0,
+            "var_value": 6.831579,
             "observed": true,
             "description": "empréstimos obtidos no período"
           },
           "L_kt": {
             "var_type": "deterministic",
-            "var_value": 0.0,
+            "var_value": 64.9,
             "observed": true,
-            "description": "estoque de empréstimos"
+            "description": "estoque de empréstimos (eta - 1 empréstimos do estado estacionário, dados pelo mercado de crédito)"
           }
         },
         "Bank": {
           "NW_bt": {
             "var_type": "stochastic",
-            "var_dist": "np.random.lognormal(5.641084, 0.049969)",
+            "var_dist": "np.random.lognormal(7.237239, 0.049969)",
             "observed": true,
             "description": "patrimônio líquido (L + B + R - D - CA)"
           },
@@ -1201,23 +1209,23 @@
             "var_type": "deterministic",
             "var_value": 0.0,
             "observed": true,
-            "description": "empréstimos"
+            "description": "empréstimos (dados pelo mercado de crédito: os empréstimos iniciais das firmas)"
           },
           "D_bt": {
             "var_type": "deterministic",
-            "var_value": 2821.20076,
+            "var_value": 14849.148975,
             "observed": true,
             "description": "depósitos"
           },
           "R_bt": {
             "var_type": "deterministic",
-            "var_value": 225.696061,
+            "var_value": 3831.471592,
             "observed": true,
             "description": "reservas no banco central"
           },
           "B_bt": {
             "var_type": "deterministic",
-            "var_value": 2877.624775,
+            "var_value": 6811.011103,
             "observed": true,
             "description": "títulos do governo"
           },
@@ -1229,31 +1237,31 @@
           },
           "CR_bt": {
             "var_type": "deterministic",
-            "var_value": 0.0,
+            "var_value": 0.248629,
             "observed": true,
-            "description": "razão de capital NW/L (4.1); NaN sem empréstimos"
+            "description": "razão de capital NW/L (4.1)"
           },
           "LR_bt": {
             "var_type": "deterministic",
-            "var_value": 0.08,
+            "var_value": 0.258026,
             "observed": true,
             "description": "razão de liquidez R/D"
           },
           "pi_bt": {
             "var_type": "deterministic",
-            "var_value": 7.335122,
+            "var_value": 26.314547,
             "observed": true,
             "description": "calculada pelo modelo a cada período; o valor inicial é o do estado estacionário"
           },
           "T_bt": {
             "var_type": "deterministic",
-            "var_value": 1.320322,
+            "var_value": 4.736619,
             "observed": true,
             "description": "calculada pelo modelo a cada período; o valor inicial é o do estado estacionário"
           },
           "div_bt": {
             "var_type": "deterministic",
-            "var_value": 3.60888,
+            "var_value": 12.946757,
             "observed": true,
             "description": "calculada pelo modelo a cada período; o valor inicial é o do estado estacionário"
           },
@@ -1265,7 +1273,7 @@
           },
           "loans_granted": {
             "var_type": "deterministic",
-            "var_value": 0.0,
+            "var_value": 589.331962,
             "observed": true,
             "description": "empréstimos concedidos no período"
           }
@@ -1279,43 +1287,43 @@
           },
           "T_t": {
             "var_type": "deterministic",
-            "var_value": 1175.421622,
+            "var_value": 7608.111373,
             "observed": true,
             "description": "impostos (6.1)"
           },
           "pi_CB": {
             "var_type": "deterministic",
-            "var_value": 11.284803,
+            "var_value": 95.78679,
             "observed": true,
             "description": "lucros do banco central (7.1)"
           },
           "yg_t": {
             "var_type": "deterministic",
-            "var_value": 1186.706425,
+            "var_value": 7703.898163,
             "observed": true,
             "description": "receita (6.3)"
           },
           "W_gt": {
             "var_type": "deterministic",
-            "var_value": 871.540384,
+            "var_value": 6800.0,
             "observed": true,
             "description": "salários do governo (6.6)"
           },
           "U_t": {
             "var_type": "deterministic",
-            "var_value": 400.0,
+            "var_value": 640.0,
             "observed": true,
             "description": "desempregados"
           },
           "UD_t": {
             "var_type": "deterministic",
-            "var_value": 160.0,
+            "var_value": 1280.0,
             "observed": true,
             "description": "seguro-desemprego (6.7)"
           },
           "G_t": {
             "var_type": "deterministic",
-            "var_value": 1186.706425,
+            "var_value": 7703.898163,
             "observed": true,
             "description": "despesa (6.9)"
           },
@@ -1327,7 +1335,7 @@
           },
           "B_t": {
             "var_type": "deterministic",
-            "var_value": 31033.208357,
+            "var_value": 106424.826948,
             "observed": true,
             "description": "estoque de títulos (6.8)"
           },
@@ -1339,19 +1347,19 @@
           },
           "Ndc_t": {
             "var_type": "deterministic",
-            "var_value": 871.540384,
+            "var_value": 1360.0,
             "observed": true,
             "description": "demanda de trabalho g*N (6.4)"
           },
           "N_gt": {
             "var_type": "deterministic",
-            "var_value": 871.540384,
+            "var_value": 1360.0,
             "observed": true,
             "description": "funcionários públicos"
           },
           "labor_qnt": {
             "var_type": "deterministic",
-            "var_value": 871.540384,
+            "var_value": 1360.0,
             "observed": true,
             "description": "trabalho contratado"
           }
@@ -1359,7 +1367,7 @@
         "CentralBank": {
           "B_CB_t": {
             "var_type": "deterministic",
-            "var_value": 2256.960608,
+            "var_value": 38314.715917,
             "observed": true,
             "description": "títulos do governo no banco central"
           },
@@ -1371,7 +1379,7 @@
           },
           "R_t": {
             "var_type": "deterministic",
-            "var_value": 2256.960608,
+            "var_value": 38314.715917,
             "observed": true,
             "description": "reservas dos bancos"
           },
@@ -1383,7 +1391,7 @@
           },
           "pi_CB": {
             "var_type": "deterministic",
-            "var_value": 11.284803,
+            "var_value": 95.78679,
             "observed": true,
             "description": "lucros (7.1)"
           }

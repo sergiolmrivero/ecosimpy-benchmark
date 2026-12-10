@@ -152,6 +152,9 @@ class CGFirm(Firm):
         self.cash = self.bookkeeper.balance_sheet.assets["cash"].c_quantity
         self.L_ct = self.bookkeeper.outstanding_loans()
         self.age_kt = self.average_capital_age()
+        # deposits at the end of the period (2.28), without the investment
+        # paid in the capital goods market after the step
+        self.D_end = self.cash - self.Id_ct_e
         # the capital is one period older at the end of the period
         self.bookkeeper.age_capital()
 
@@ -210,14 +213,18 @@ class CGFirm(Firm):
             self.investment_value += k_good.ammount()
 
     def compute_credit_demand(self):
-        """Credit demand (2.28): investment + expected dividends (on the
-        profits of the last period) + precautionary deposits
-        (sigma * W^e * N^D) - expected operating cash flow (the OCF of the
-        last period) - deposits"""
-        div_e = max(0.0, self.eq.rho * self.pi_ct * (1 - self.eq.tau_c))
-        cash = self.bookkeeper.balance_sheet.assets["cash"].c_quantity
+        """Credit demand (2.28): investment + expected dividends +
+        precautionary deposits (sigma * W^e * N^D) - expected operating cash
+        flow - deposits of the last period.
+
+        Expected dividends and OCF are those of the last period. The
+        deposits D_{t-1} are the cash at the end of the last step of the firm,
+        without the investment still to be paid in the capital goods market:
+        the sales of the last period, received after that step, are in the
+        expected OCF (they are the revenues of the period)."""
+        div_e = self.div_ct
         self.LD_ct = self.eq.LD_ct(self.Id_ct_e, div_e, self.W_ct, self.Ndc_t,
-                                   self.OCF_ct, cash)
+                                   self.OCF_ct, self.D_end)
 
     def select_lending_bank(self):
         """The firm asks for credit to a sample of banks, the lowest
@@ -243,7 +250,13 @@ class CGFirm(Firm):
 
     def pay_loans(self):
         """Interest and principal repayments (step 12)"""
+        self.principal_paid = self.bookkeeper.principal_due()
         self.bookkeeper.pay_loans()
+
+    def net_new_credit(self):
+        """New loans of the period above the principal repayments: they
+        finance the firm and are not distributed as dividends"""
+        return max(0.0, self.new_loans - getattr(self, "principal_paid", 0.0))
 
     def pay_taxes(self):
         """Taxes on profits (2.20), paid to the government (step 14)"""
@@ -253,8 +266,9 @@ class CGFirm(Firm):
         """The firm distributes dividends to the households, through the
         consumer goods market: a share (rho) of its profits plus the cash
         above the liquidity buffer (firm_cash_periods x wage bill, plus the
-        investment to be paid in the capital goods market)"""
-        cash = self.bookkeeper.balance_sheet.assets["cash"].c_quantity
+        investment to be paid in the capital goods market). The new loans
+        above the principal repayments are not distributed."""
+        cash = self.bookkeeper.balance_sheet.assets["cash"].c_quantity - self.net_new_credit()
         cash_buffer = (self.eq.firm_cash_periods * self.bookkeeper.labor_costs()
                        + self.Id_ct_e)
         self.div_ct = self.eq.div_ct(self.pi_ct, cash, cash_buffer)
@@ -565,10 +579,12 @@ class CGFirm(Firm):
 
         # Profit rate (the normal profit rate at the start)
         self.r_ct = self.eq.r_bar
-        # credit: no loans at the start
+        # credit: the initial loans (L_ct) are given by the credit market;
+        # deposits at the end of the last period: the cash without the sales
+        # of the last period
         self.LD_ct = 0.0
         self.new_loans = 0.0
-        self.L_ct = 0.0
+        self.D_end = self.cash - self.S_ct.c_quantity * self.S_ct.c_price
 
         # the labor demand is not an asset: the labor contracted is
         # registered in the workforce

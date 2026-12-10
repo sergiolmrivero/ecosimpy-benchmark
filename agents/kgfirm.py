@@ -121,6 +121,8 @@ class KGFirm(Firm):
                                   c_owner=self, c_producer=self)
         self.LD_kt = 0.0
         self.new_loans = 0.0
+        # deposits at the end of the last period: cash without the sales
+        self.D_end = self.cash - self.S_kt.c_quantity * self.S_kt.c_price
 
     def capital_good(self, quantity, price):
         return CapitalGood(c_quantity=quantity, c_price=price,
@@ -238,11 +240,11 @@ class KGFirm(Firm):
 
     def compute_credit_demand(self):
         """Credit demand (3.22): expected dividends + sigma W^e N^D -
-        expected OCF - deposits"""
-        div_e = max(0.0, self.eq.rho * self.pi_kt * (1 - self.eq.tau_k))
-        cash = self.bookkeeper.balance_sheet.assets["cash"].c_quantity
-        self.LD_kt = self.eq.LD_ct(0.0, div_e, self.W_kt, self.Ndc_t,
-                                   self.OCF_kt, cash)
+        expected OCF - deposits of the last period (dividends and OCF of the
+        last period; deposits at the end of the last step of the firm, as in
+        the CG firms)"""
+        self.LD_kt = self.eq.LD_ct(0.0, self.div_kt, self.W_kt, self.Ndc_t,
+                                   self.OCF_kt, self.D_end)
 
     def select_lending_bank(self):
         """The firm asks for credit to a sample of banks, the lowest
@@ -264,7 +266,13 @@ class KGFirm(Firm):
         self.new_loans += loan.principal
 
     def pay_loans(self):
+        self.principal_paid = self.bookkeeper.principal_due()
         self.bookkeeper.pay_loans()
+
+    def net_new_credit(self):
+        """New loans of the period above the principal repayments (not
+        distributed as dividends)"""
+        return max(0.0, self.new_loans - getattr(self, "principal_paid", 0.0))
 
     #################################
     ### Taxes and dividends (3.18-3.19)
@@ -276,8 +284,9 @@ class KGFirm(Firm):
     def distribute_dividends(self):
         """Dividends (3.19) plus the cash above the liquidity buffer
         (firm_cash_periods x wage bill), paid to the households through the
-        CG market"""
-        cash = self.bookkeeper.balance_sheet.assets["cash"].c_quantity
+        CG market. The new loans above the principal repayments are not
+        distributed."""
+        cash = self.bookkeeper.balance_sheet.assets["cash"].c_quantity - self.net_new_credit()
         cash_buffer = self.eq.firm_cash_periods * self.bookkeeper.labor_costs()
         self.div_kt = self.eq.div_ct(self.pi_kt, cash, cash_buffer)
         if self.div_kt > 0:
@@ -300,3 +309,4 @@ class KGFirm(Firm):
         self.invq_kt = self.inv_kt.c_quantity
         self.cash = self.bookkeeper.balance_sheet.assets["cash"].c_quantity
         self.L_kt = self.bookkeeper.outstanding_loans()
+        self.D_end = self.cash

@@ -38,7 +38,7 @@
         "Credit_Market": true,
         "National_Accounts": true
       },
-      "no_of_agents": 5000,
+      "no_of_agents": 8000,
       "has_observer": true
     },
     "CG": {

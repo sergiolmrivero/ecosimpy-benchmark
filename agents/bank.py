@@ -169,11 +169,13 @@ class Bank(EconomicAgent):
         self.initialize()
         amount = min(amount, self.lending_capacity())
         ocf = getattr(firm, "OCF_ct", 0.0)
+        # risk aversion towards capital or consumption goods firms
+        zeta = self.eq.zeta_k if type(firm).__name__ == "KGFirm" else self.eq.zeta_c
         for _ in range(30):
             if amount <= 1e-6:
                 return 0.0
             ds = self.eq.ds(self.il_bt, amount)
-            pr = self.eq.pr_default(ocf, ds)
+            pr = self.eq.pr_default(ocf, ds, zeta)
             if self.eq.expected_return(self.il_bt, amount, pr) > 0:
                 break
             amount *= 0.8
@@ -187,6 +189,15 @@ class Bank(EconomicAgent):
         # the loan creates a deposit of the firm
         firm.got_loan(loan)
         return amount
+
+    def add_initial_loan(self, firm, principal, outstanding):
+        """A loan of the initial balance sheet: principal granted in the
+        past, partly repaid (outstanding); no money moves"""
+        loan = LoanContract(self, firm, principal, self.il_bt, self.eq.eta)
+        loan.outstanding = outstanding
+        self.loans.append(loan)
+        self.L_bt += outstanding
+        firm.bookkeeper.add_loan(loan)
 
     def receive_loan_payment(self, loan, interest, principal):
         """A firm pays interest and principal of a loan (step 12)"""

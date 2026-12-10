@@ -19,26 +19,28 @@ Todo:
 import numpy as np
 
 
-# Parameters of taxes, government, banks and central bank
-# (Caiani et al., 2016; nd-08 and nd-09). Rates are per period.
+# Parameters of taxes, government, banks and central bank: values of
+# Caiani et al. (2016), Appendix B, Table 3 (used when the parameter is not
+# in scenarios.json). Rates are per period.
 PUBLIC_AND_BANK_DEFAULTS = {
     "tau_h": 0.18,        # tax rate on household income (5.4)
     "tau_c": 0.18,        # tax rate on the profits of CG firms (2.20)
     "tau_k": 0.18,        # tax rate on the profits of KG firms (3.18)
     "tau_b": 0.18,        # tax rate on the profits of banks (6.2)
     "omega": 0.4,         # dole, as a share of the average wage (6.7)
-    "g_share": 0.2,       # share of the labor force hired by the government (6.4)
-    "i_b": 0.005,         # interest rate on government bonds (6.8)
+    "g_share": 0.17,      # share of the labor force hired by the government (6.4): 1360 / 8000
+    "i_b": 0.0025,        # interest rate on government bonds (6.8)
     "i_a": 0.005,         # interest rate on cash advances (7.1)
     "i_l": 0.0075,        # initial interest rate on loans (4.2)
     "i_d": 0.0025,        # initial interest rate on deposits (4.6)
-    "cr_target": 0.06,    # target capital ratio of banks, CR^T >= 0.06 (4.1)
-    "lr_target": 0.08,    # target liquidity ratio of banks, reserves / deposits (4.6)
-    "zeta": 1.0,          # risk aversion of banks towards CG firms (4.5)
-    "delta": 0.5,         # share of a loan recovered in case of default
+    "cr_target": 0.17996,      # target capital ratio of banks, CR^T >= 0.06 (4.1)
+    "lr_target": 0.258026342,  # target liquidity ratio of banks, reserves / deposits (4.6)
+    "zeta_c": 3.92245,    # risk aversion of banks towards CG firms (4.5)
+    "zeta_k": 21.51335,   # risk aversion of banks towards KG firms (4.5)
+    "delta": 0.5,         # share of a loan recovered in case of default (1 - haircut)
     "rho_b": 0.6,         # share of bank profits after taxes paid as dividends
-    "eps_d": 4.0,         # intensity of choice in the deposit market
-    "credit_sample": 2,   # banks contacted by a firm asking for credit
+    "eps_d": 4.62098,     # intensity of choice in the deposit and credit markets
+    "credit_sample": 3,   # banks contacted by a firm asking for credit (chi_l)
 }
 
 
@@ -95,13 +97,13 @@ class Equations():
         self.kappa = self.active_scenario.get_scenario_variable("kappa")
 
         # standard deviation of the adjustment shocks (mark-up, reservation wage)
-        self.sigma_fn = getattr(self.active_scenario, "sigma_fn", None) or 0.01
+        self.sigma_fn = getattr(self.active_scenario, "sigma_fn", None) or 0.0094
 
         # propensities to consume out of income and out of wealth (cash)
         self.alpha_1 = getattr(self.active_scenario, "alpha_1", None)
-        self.alpha_1 = 0.9 if self.alpha_1 is None else self.alpha_1
+        self.alpha_1 = 0.38581 if self.alpha_1 is None else self.alpha_1
         self.alpha_2 = getattr(self.active_scenario, "alpha_2", None)
-        self.alpha_2 = 0.025 if self.alpha_2 is None else self.alpha_2
+        self.alpha_2 = 0.25 if self.alpha_2 is None else self.alpha_2
 
         # share of profits distributed as dividends
         self.rho = getattr(self.active_scenario, "rho", None)
@@ -546,12 +548,13 @@ class BankEquations(Equations):
 
         return (il_bt + 1 / self.eta) * L_d
 
-    def pr_default(self, OCF, ds):
-        """Probability of default (4.5): 1 / (1 + exp((OCF - zeta*ds) / ds))"""
+    def pr_default(self, OCF, ds, zeta):
+        """Probability of default (4.5): 1 / (1 + exp((OCF - zeta*ds) / ds)),
+        zeta is the risk aversion towards the type of firm (zeta_c, zeta_k)"""
 
         if ds <= 0:
             return 0.0
-        x = (OCF - self.zeta * ds) / ds
+        x = (OCF - zeta * ds) / ds
         x = min(max(x, -50.0), 50.0)
         return 1.0 / (1.0 + np.exp(x))
 
