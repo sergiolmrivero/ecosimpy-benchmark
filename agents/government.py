@@ -18,7 +18,7 @@ Central Bank:
     - buys the bonds that the banks do not buy, and gives cash advances to
       the banks with negative reserves;
     - pays no interest on reserves; its profits (7.1) on bonds (i_b B_CB)
-      and cash advances (i_a CA) go to the government.
+      and cash advances (i_a CA) go to the government when they are earned.
 
 Balance sheet of the central bank: assets B_CB + CA; liabilities: the
 reserves of the banks and the account of the government. The model is
@@ -59,6 +59,7 @@ class Government(EconomicAgent):
         self.bookkeeper = FirmBookkeeper(self)
         # bonds outstanding, by holder (banks and the central bank)
         self.bonds = {}
+        self.cb_profits_received = 0.0
 
     def new_run(self):
         super().new_run()
@@ -87,6 +88,7 @@ class Government(EconomicAgent):
         self.initialize()
         self.get_a_space(self.labor_mkt_name).initial_allocation()
         self.get_a_space(self.credit_mkt_name).initial_allocation()
+        self.open_period()
 
         self.B_t_1 = self.total_bonds()
         self.repay_bonds()
@@ -126,9 +128,15 @@ class Government(EconomicAgent):
         if self.my_step > 0:
             self.T_t = self.flow("taxes", self.my_step - 1)
 
+    def receive_cb_profits(self, amount):
+        """The central bank transfers its profits when it earns them"""
+        self.bookkeeper.receive(amount)
+        self.cb_profits_received += amount
+
     def receive_central_bank_profits(self):
-        self.pi_CB = self.central_bank().transfer_profits()
-        self.bookkeeper.receive(self.pi_CB)
+        """Central bank profits since the last step (6.3)"""
+        self.pi_CB = self.cb_profits_received
+        self.cb_profits_received = 0.0
 
     #################################
     ### Workforce (6.4-6.6) and dole (6.7)
@@ -170,6 +178,7 @@ class Government(EconomicAgent):
         for worker in unemployed:
             self.bookkeeper.balance_sheet.pay(worker, dole)
             worker.receive_dole(dole, self.my_step)
+            self.account_transfer("dole", self, worker, dole)
         self.U_t = len(unemployed)
         self.UD_t = dole * self.U_t
 
@@ -191,6 +200,7 @@ class Government(EconomicAgent):
         for holder, amount in self.bonds.items():
             interest = self.eq.i_b * amount
             self.bookkeeper.balance_sheet.pay(holder, amount + interest)
+            self.account_transfer("bond_interest", self, holder, interest)
             holder.receive_bond_repayment(amount, interest, self.my_step)
         self.bonds = {}
 
@@ -244,8 +254,10 @@ class CentralBank(EconomicAgent):
         self.first = True
         self.B_CB = 0.0
         self.cash_advances = {}
-        # profits not yet transferred to the government
+        # profits not transferred to the government (only without government)
         self.profits = 0.0
+        # profits since the last step
+        self.pi_CB_t = 0.0
 
     def new_run(self):
         super().new_run()
@@ -261,6 +273,7 @@ class CentralBank(EconomicAgent):
         (bonds, cash advances); in its step it records its balance sheet"""
         self.initialize()
         self.get_a_space(self.credit_mkt_name).initial_allocation()
+        self.open_period()
         self.update_observed_vars()
 
     def buy_bonds(self, amount):
@@ -271,7 +284,7 @@ class CentralBank(EconomicAgent):
         government pays it from its account at the CB, so no money leaves
         the CB."""
         self.B_CB -= principal
-        self.profits += interest
+        self.transfer_profits(interest)
 
     def cash_advance(self, bank, amount):
         """Cash advance to a bank with negative reserves (step 18)"""
@@ -282,16 +295,21 @@ class CentralBank(EconomicAgent):
         self.cash_advances[bank] = self.cash_advances.get(bank, 0.0) - principal
         if self.cash_advances[bank] <= 1e-9:
             del self.cash_advances[bank]
-        self.profits += interest
+        self.transfer_profits(interest)
 
-    def transfer_profits(self):
-        """The profits go to the government (6.3)"""
-        profits = self.profits
-        self.profits = 0.0
-        self.pi_CB = profits
-        return profits
+    def transfer_profits(self, amount):
+        """The profits go to the government (6.3) when they are earned"""
+        self.pi_CB_t += amount
+        government = self.government()
+        if government is None:
+            self.profits += amount
+            return
+        government.receive_cb_profits(amount)
+        self.account_transfer("cb_profits", self, government, amount)
 
     def update_observed_vars(self):
+        self.pi_CB = self.pi_CB_t
+        self.pi_CB_t = 0.0
         space = self.get_a_space(self.credit_mkt_name)
         self.B_CB_t = self.B_CB
         self.CA_t = sum(self.cash_advances.values())

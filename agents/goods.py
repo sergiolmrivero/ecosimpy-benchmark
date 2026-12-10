@@ -162,6 +162,8 @@ class CapitalGood(Good):
         self.c_category = "kg"
         self.c_consume = "depreciable"
         self.c_id = 0
+        # periods of use of the capital (vintage), the capital lasts kappa periods
+        self.c_age = 0
         self.c_quantity = c_quantity
         self.c_price = c_price
         self.c_owner = c_owner

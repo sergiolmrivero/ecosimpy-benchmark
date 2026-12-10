@@ -44,6 +44,7 @@ class CGFirm(Firm):
         
         self.labor_mkt_name = "Labor_Market"
         self.cg_mkt_name = "CG_Market"
+        self.kg_mkt_name = "KG_Market"
         self.first = True
 
         self.new_run_state()
@@ -55,6 +56,9 @@ class CGFirm(Firm):
         # sales in the consumer goods market in the current period
         self.sales_qnt = 0.0
         self.sales_value = 0.0
+        # capital goods bought in the KG market in the current period
+        self.investment_qnt = 0.0
+        self.investment_value = 0.0
         # banks: deposit bank (credit market), interest received on deposits
         self.deposit_bank = None
 
@@ -82,9 +86,11 @@ class CGFirm(Firm):
         self.initialize()
         self.get_a_space(self.labor_mkt_name).initial_allocation()
         self.credit_market_allocation()
+        self.open_period()
         if self.periods > 0:
             self.register_sales()
         self.periods += 1
+        self.update_capital_stock()
 
         self.create_expectations()
         self.compute_desired_output()
@@ -118,6 +124,11 @@ class CGFirm(Firm):
             self.S_ct.c_price = self.sales_value / self.sales_qnt
         self.sales_qnt = 0.0
         self.sales_value = 0.0
+        # investment of the last period (capital goods bought)
+        self.i_ct = self.investment_qnt
+        self.I_ct = self.investment_value
+        self.investment_qnt = 0.0
+        self.investment_value = 0.0
 
     def got_partial_contract(self, a_market, a_contract, buyer):
         """The firm sold a_contract (consumer goods)"""
@@ -130,6 +141,7 @@ class CGFirm(Firm):
         with the objects used by the firm"""
         self.desired_output = self.yd_ct.c_quantity
         self.kc_t = self.K_ct.c_quantity
+        self.pk_ct = self.K_ct.c_price
         self.workforce()
         average_wage = self.bookkeeper.average_wage()
         if average_wage is not None:
@@ -139,15 +151,72 @@ class CGFirm(Firm):
         self.invq_ct = self.inv_ct.c_quantity
         self.cash = self.bookkeeper.balance_sheet.assets["cash"].c_quantity
         self.L_ct = self.bookkeeper.outstanding_loans()
+        self.age_kt = self.average_capital_age()
+        # the capital is one period older at the end of the period
+        self.bookkeeper.age_capital()
+
+    #################################
+    ### Capital stock and investment (2.13)
+    #################################
+
+    def update_capital_stock(self):
+        """The capital used for kappa periods is scrapped; K_ct is the
+        total of the vintages (quantity and average price)"""
+        self.bookkeeper.remove_expired_capital(self.eq.kappa)
+        quantity = self.bookkeeper.capital_quantity()
+        self.K_ct.c_quantity = quantity
+        if quantity > 0:
+            self.K_ct.c_price = self.bookkeeper.capital_value() / quantity
+
+    def average_capital_age(self):
+        quantity = self.bookkeeper.capital_quantity()
+        if quantity <= 0:
+            return 0.0
+        return sum(k.c_quantity * k.c_age for k in self.bookkeeper.vintages()) / quantity
+
+    def expected_capital_price(self):
+        """Price of capital goods expected: the average price of the capital
+        goods market in the last period"""
+        space = self.spaces.get(self.kg_mkt_name)
+        price = getattr(space, "expected_price", None) if space is not None else None
+        return price if price else self.K_ct.c_price
+
+    def compute_demand_of_K_goods(self):
+        """Real (2.26) and nominal (2.27) demand of capital goods: the
+        capital that ends its life plus the desired growth (g^D * K)"""
+        k_expiring = self.bookkeeper.expiring_capital(self.eq.kappa)
+        self.id_ct = self.eq.i_ct(self.g_ct, self.K_ct.c_quantity, k_expiring)
+        self.Id_ct_e = self.eq.I_ct(self.id_ct, self.expected_capital_price())
+
+    def choose_K_supplier(self):
+        """The demand is placed in the capital goods market; the supplier
+        is chosen by the market matching (step 5)"""
+        space = self.spaces.get(self.kg_mkt_name)
+        if space is None:
+            return
+        self.K_demand.c_quantity = self.id_ct
+        self.K_demand.c_price = self.expected_capital_price()
+        if self.id_ct > 0:
+            space.set_demand(self, self.K_demand)
+
+    def buy_K_goods(self):
+        """The capital goods are bought (and paid) in the matching of the
+        capital goods market (step 10); they are used from the next period"""
+
+    def got_capital(self, capital_goods):
+        """Capital bought in the capital goods market (new vintages)"""
+        for k_good in capital_goods:
+            self.investment_qnt += k_good.c_quantity
+            self.investment_value += k_good.ammount()
 
     def compute_credit_demand(self):
-        """Credit demand (2.28), without investment (no capital goods
-        sector: I^D = 0): expected dividends (on the profits of the last
-        period) + precautionary deposits (sigma * W^e * N^D) - expected
-        operating cash flow (the OCF of the last period) - deposits"""
+        """Credit demand (2.28): investment + expected dividends (on the
+        profits of the last period) + precautionary deposits
+        (sigma * W^e * N^D) - expected operating cash flow (the OCF of the
+        last period) - deposits"""
         div_e = max(0.0, self.eq.rho * self.pi_ct * (1 - self.eq.tau_c))
         cash = self.bookkeeper.balance_sheet.assets["cash"].c_quantity
-        self.LD_ct = self.eq.LD_ct(0.0, div_e, self.W_ct, self.Ndc_t,
+        self.LD_ct = self.eq.LD_ct(self.Id_ct_e, div_e, self.W_ct, self.Ndc_t,
                                    self.OCF_ct, cash)
 
     def select_lending_bank(self):
@@ -183,13 +252,16 @@ class CGFirm(Firm):
     def distribute_dividends(self):
         """The firm distributes dividends to the households, through the
         consumer goods market: a share (rho) of its profits plus the cash
-        above the liquidity buffer (firm_cash_periods x wage bill)"""
+        above the liquidity buffer (firm_cash_periods x wage bill, plus the
+        investment to be paid in the capital goods market)"""
         cash = self.bookkeeper.balance_sheet.assets["cash"].c_quantity
-        cash_buffer = self.eq.firm_cash_periods * self.bookkeeper.labor_costs()
+        cash_buffer = (self.eq.firm_cash_periods * self.bookkeeper.labor_costs()
+                       + self.Id_ct_e)
         self.div_ct = self.eq.div_ct(self.pi_ct, cash, cash_buffer)
         if self.div_ct > 0:
             self.bookkeeper.balance_sheet.pay(None, self.div_ct)
             self.get_a_space(self.cg_mkt_name).collect_dividends(self.div_ct)
+            self.account_dividends(self.div_ct)
 
 
     def create_expectations(self):
@@ -318,19 +390,6 @@ class CGFirm(Firm):
 
 
 
-    def compute_demand_of_K_goods(self):
-        """ With the expected rate of capacity growth CG firms
-            Compute their demand for K goods 
-        """
-
-    def choose_K_supplier(self):
-        """ CG firms choose their capital supplier in K market 
-        """
-
-    def buy_K_goods(self):
-        """ CG Firms buy capital goods
-        """
-
     def create_initial_production(self, quantity, price):
         """Firm creates intitial production of goods
 
@@ -414,15 +473,18 @@ class CGFirm(Firm):
         self.R_ct = self.eq.R_ct(sales_value, self.Id_ct, self.delta_inventory)
 
     def compute_total_profits(self):
-        """Profits and profit rate (profits / value of the capital stock)"""
+        """Profits, operating cash flow (2.23) and rate of return of the
+        capital (2.24)"""
 
         self.pi_ct = self.eq.pi_ct(self.R_ct, self.C_ct)
-        capital_value = self.K_ct.c_quantity * self.K_ct.c_price
-        self.r_ct = self.pi_ct / capital_value if capital_value > 0 else 0.0
-        # operating cash flow (2.23)
         self.OCF_ct = self.eq.OCF_ct(self.pi_ct, self.eq.Ck_ct(),
                                      self.delta_inventory,
                                      self.bookkeeper.principal_due())
+        self.r_ct = self.eq.r_ct(self.OCF_ct,
+                                 self.bookkeeper.capital_book_value(self.eq.kappa))
+        # national accounts: change in inventories and amortization
+        self.account_internal_flow("inventories", self.delta_inventory)
+        self.account_internal_flow("amortization", -self.eq.Ck_ct())
 
 
 
@@ -456,14 +518,19 @@ class CGFirm(Firm):
         # Expected Sales
         self.Se_ct_1 = self.Se_ct
 
-        # Capital
-        # Capital Stock need to be  actually a dict. 
-        # With different machines
-        # TODO: Implement capital stock as a dict
-        self.K_ct = self.create_initial_K_stock(self.kc_t,
-                                                self.pk_ct)
-        self.K_ct.c_id = self.bookkeeper.balance_sheet.last_id() + 1
-        self.bookkeeper.balance_sheet.add_equipment(self.K_ct)
+        # Capital: kappa vintages of equal size, with ages 0 ... kappa-1
+        # (the age distribution of the stationary state); K_ct is the total
+        kappa = int(self.eq.kappa)
+        for age in range(kappa):
+            vintage = self.create_initial_K_stock(self.kc_t / kappa, self.pk_ct)
+            vintage.c_id = self.bookkeeper.balance_sheet.last_id() + 1
+            vintage.c_age = age
+            self.bookkeeper.balance_sheet.add_equipment(vintage)
+        self.K_ct = self.create_initial_K_stock(self.kc_t, self.pk_ct)
+        # demand of capital goods (KG market)
+        self.K_demand = self.create_initial_K_stock(0.0, self.pk_ct)
+        self.id_ct = 0.0
+        self.Id_ct_e = 0.0
 
         # Cash
         self.bookkeeper.balance_sheet.assets["cash"].c_quantity = self.cash

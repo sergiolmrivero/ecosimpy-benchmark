@@ -265,6 +265,41 @@ class CGMarket(Market):
             owner.receive_dividends(self.dividends * owner.shares / total_shares)
 
 
+class KGMarket(Market):
+    """Capital Goods Market
+
+    The CG firms demand capital goods (real investment, 2.26) and the KG
+    firms offer their inventories. The matching is the matching of the
+    market (market_type): each contract is paid by the CG firm and becomes a
+    new vintage of its capital stock, used from the next period.
+
+    expected_price is the price of capital goods expected by the CG firms:
+    the average price of the trades of the period, or (without trades) the
+    average price of the offers.
+    """
+
+    def __init__(self, model, name):
+        super().__init__(model, name)
+        self.expected_price = None
+
+    def new_run(self):
+        super().new_run()
+        self.expected_price = None
+
+    def update(self):
+        offers = [offer for offer in self.offers.values() if offer.c_quantity > 0]
+        offer_price = (sum(o.c_price * o.c_quantity for o in offers) /
+                       sum(o.c_quantity for o in offers)) if offers else None
+        self.matching()
+        if self.traded_qnt > 0:
+            self.expected_price = self.avg_price
+        elif offer_price:
+            self.expected_price = offer_price
+        # without trades the observed price is the expected price
+        if self.traded_qnt <= 0 and self.expected_price:
+            self.avg_price = self.expected_price
+
+
 class LaborMarket(Market):
     """Labor Market
 

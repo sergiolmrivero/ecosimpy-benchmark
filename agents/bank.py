@@ -97,6 +97,7 @@ class Bank(EconomicAgent):
         """Bank Agent Step method"""
         self.initialize()
         self.get_a_space(self.credit_mkt_name).initial_allocation()
+        self.open_period()
 
         self.repay_cash_advances()
         self.pay_interest()
@@ -227,6 +228,7 @@ class Bank(EconomicAgent):
             self.NW -= interest
             self.interest_paid += interest
             self.central_bank().receive_cash_advance(self, self.CA_bt, interest)
+            self.account_transfer("adv_interest", self, self.central_bank(), interest)
             self.CA_bt = 0.0
 
     def ask_cash_advances(self):
@@ -248,6 +250,7 @@ class Bank(EconomicAgent):
             if cash > 0:
                 interest = rate * cash
                 client.receive_interest(interest, self.my_step)
+                self.account_transfer("dep_interest", self, client, interest)
                 self.NW -= interest
                 self.interest_paid += interest
 
@@ -264,6 +267,7 @@ class Bank(EconomicAgent):
         if self.T_bt > 0 and government is not None:
             self.NW -= self.T_bt
             government.receive_tax(self.T_bt, self.my_step)
+            self.account_transfer("taxes", self, government, self.T_bt)
         else:
             self.T_bt = 0.0
 
@@ -274,6 +278,7 @@ class Bank(EconomicAgent):
         if self.div_bt > 0 and space is not None:
             self.NW -= self.div_bt
             space.collect_dividends(self.div_bt)
+            self.account_dividends(self.div_bt)
         else:
             self.div_bt = 0.0
 

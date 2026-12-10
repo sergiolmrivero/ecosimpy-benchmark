@@ -24,6 +24,7 @@ import numpy as np
 PUBLIC_AND_BANK_DEFAULTS = {
     "tau_h": 0.18,        # tax rate on household income (5.4)
     "tau_c": 0.18,        # tax rate on the profits of CG firms (2.20)
+    "tau_k": 0.18,        # tax rate on the profits of KG firms (3.18)
     "tau_b": 0.18,        # tax rate on the profits of banks (6.2)
     "omega": 0.4,         # dole, as a share of the average wage (6.7)
     "g_share": 0.2,       # share of the labor force hired by the government (6.4)
@@ -335,6 +336,24 @@ class CGFirmEquations(Equations):
 
         return self.gamma_1*((r_ct - self.r_bar)/self.r_bar) + self.gamma_2*((ud_ct - self.u_bar)/self.u_bar)
 
+    def r_ct(self, OCF_ct, capital_book_value):
+        """Rate of return of capital (2.24): OCF over the value of the
+        capital stock of t-1, net of its age (sum of k p_k (1 - age/kappa))"""
+
+        return OCF_ct / capital_book_value if capital_book_value > 0 else 0.0
+
+    def i_ct(self, g_ct, k_ct, k_expiring):
+        """Real demand of capital goods (2.26): the capital that reaches the
+        end of its life (kappa) plus the desired growth of capacity
+        (g * K); never negative"""
+
+        return max(0.0, g_ct * k_ct + k_expiring)
+
+    def I_ct(self, i_ct, pk_e):
+        """Nominal investment demand (2.27): i^D * expected price of capital"""
+
+        return i_ct * pk_e
+
     def T_ct(self, pi_ct):
         """Taxes on profits (2.20): T = max(tau_c * pi, 0)"""
 
@@ -345,13 +364,17 @@ class CGFirmEquations(Equations):
         above the liquidity buffer (cash is the cash after taxes). Without
         a capital goods sector the retained profits and amortization are
         not invested; paying out the excess cash keeps the money in
-        circulation."""
+        circulation. The dividends are limited to the cash above the
+        buffer."""
 
         div = max(0.0, self.rho * pi_ct * (1 - self.tau_c))
         excess_cash = cash - div - cash_buffer
         if excess_cash > 0:
             div += excess_cash
-        return div
+        # the dividends do not take the cash below the buffer: the profits
+        # include the change in inventories (valued at unit cost), that is
+        # not cash
+        return min(div, max(cash - cash_buffer, 0.0))
 
     def OCF_ct(self, pi_ct, Ck_ct, delta_inventory_value, Lp_ct):
         """Operating cash flow (2.23):
@@ -388,32 +411,46 @@ class CGFirmEquations(Equations):
 
     
 
-class KGFirmEquations(Equations):
-    """Capital goods firm specific equations
+class KGFirmEquations(CGFirmEquations):
+    """Capital goods firm equations (nd-09, section 3).
 
-    Args:
-        Equations (Object): Equations for capital goods firm
-    """
+    KG firms produce with labor only: costs (3.10) are wages and interest on
+    loans (no capital costs), the operating cash flow (3.21) has no
+    amortization and the credit demand (3.22) has no investment. Expected
+    sales, desired output, mark-up, price and revenues (3.1-3.2, 3.6-3.9,
+    3.13-3.17) are the same equations of the CG firms."""
 
     def __init__(self, active_scenario, agent):
         super().__init__(active_scenario, agent)
 
+    def ndkt(self, y_k):
+        """Labor demand (3.3): N^D = y^D / mu_N"""
 
+        return y_k / self.mu_n
 
-    def ndkt(self, y_c):
-        """Calculates Labor demand for capital firms
+    def T_ct(self, pi_kt):
+        """Taxes on profits (3.18): max(tau_k * pi, 0)"""
 
-        Args:
-            y_c (number): desired output
+        return max(self.tau_k * pi_kt, 0.0)
 
-        Returns:
-            ndkt: Labor demand for capital firms
-        """
+    def div_ct(self, pi_kt, cash, cash_buffer):
+        """Dividends (3.19): max(0, rho * pi * (1 - tau_k)), plus the cash
+        above the liquidity buffer, limited to the cash above the buffer"""
 
-        return y_c/self.mu_n
-    
-        
-    
+        div = max(0.0, self.rho * pi_kt * (1 - self.tau_k))
+        excess_cash = cash - div - cash_buffer
+        if excess_cash > 0:
+            div += excess_cash
+        # the dividends do not take the cash below the buffer: the profits
+        # include the change in inventories (valued at unit cost), that is
+        # not cash
+        return min(div, max(cash - cash_buffer, 0.0))
+
+    def OCF_ct(self, pi_kt, Ck_kt, delta_inventory_value, Lp_kt):
+        """Operating cash flow (3.21): pi * (1 - tau_k) - Inv - Lp"""
+
+        return pi_kt * (1 - self.tau_k) - delta_inventory_value - Lp_kt
+
 
 class HHEquations(Equations):
     """Household  equations

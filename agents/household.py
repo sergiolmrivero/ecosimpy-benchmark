@@ -58,6 +58,7 @@ class Household(EconomicAgent):
         self.initialize()
         self.get_a_space(self.labor_mkt_name).initial_allocation()
         self.credit_market_allocation()
+        self.open_period()
         self.register_dividends()
         self.create_expectations()
         self.compute_reservation_wages()
@@ -197,6 +198,7 @@ class Household(EconomicAgent):
         """The household receives dividends (paid by the CG market)"""
         self.bookkeeper.receive(amount)
         self.div_received += amount
+        self.account_transfer("profits", None, self, amount)
 
 
     def demand_goods(self):

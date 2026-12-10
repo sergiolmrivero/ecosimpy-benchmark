@@ -9,24 +9,35 @@ stationary state of the model, from:
 - the number of agents in model.json (households and consumer goods firms);
 - the calibration targets below (CalibrationTargets).
 
-Stationary state (per firm, F firms, H households and NB banks), with
-u = u_w unemployed and a share g of the households working for the
-government:
+Stationary state (per firm, F CG firms, FK KG firms, H households and NB
+banks), with u = u_w unemployed and a share g of the households working for
+the government:
 
-    labor employed       N  = (1 - u_w - g) * H * labor_capacity / F
+    CG firms
+    labor employed       N  (households employed by CG and KG firms:
+                         (1 - u_w - g) * H * labor_capacity = F N + FK N_k)
     capital              K  = N * l_k / u_bar          (so that ud = u_bar)
+                         kappa vintages of K / kappa, ages 0 ... kappa-1
     output = sales       Y  = u_bar * mu_k * K         (Se = Y, inventories = nu * Y)
     unit labor cost      uc = W * N / Y
     price                p  = (1 + mu) * uc
     wage bill            WB = W * N
     profits              pi = mu * WB - K * pK / kappa + i_d * firm cash
-                         (pK is the price of capital that makes r = r_bar)
+    rate of return       r  = OCF / (K pK (kappa + 1) / (2 kappa)) = r_bar (2.24)
+                         => K pK = (mu WB + i_d cash) (1 - tau_c) /
+                                   (r_bar (kappa + 1) / (2 kappa) - tau_c / kappa)
+    investment           I  = K / kappa units (the capital that ends its life)
     taxes                T  = tau_c * pi
-    dividends            Div = p * Y + i_d * firm cash - WB - T
-                         (rho * pi * (1 - tau_c) plus the cash above the
-                         liquidity buffer: all the cash flow is paid)
+    dividends            Div = p * Y + i_d * firm cash - WB - T - pK K / kappa
+                         = pi (1 - tau_c) (all the cash flow is paid)
     firm cash            firm_cash_periods * WB + p * Y (buffer + sales of
                          the last period, received before the first step)
+
+    KG firms
+    price of capital     pK = (1 + mu_kt) W / mu_n  (3.9)
+                         => mu_n is calibrated: mu_n = (1 + mu_kt) W / pK
+    output = sales       Y_k = F K / (kappa FK), N_k = Y_k / mu_n
+    profits              pi_k = mu_kt W N_k + i_d * firm cash, Div_k = pi_k (1 - tau_k)
     banks                deposits D (cash of households and firms), net worth
                          NW = bank_capital * D, reserves R = lr_target * D,
                          bonds B_b = D + NW - R, no loans;
@@ -70,6 +81,23 @@ def _public_and_bank_defaults():
     return dict(module.PUBLIC_AND_BANK_DEFAULTS)
 
 
+def _accounting_variables():
+    """Observed variables of the National_Accounts space
+    (spaces/accounting_scheme.py, read without importing EcoSimpy)"""
+    import importlib.util
+    spec = importlib.util.spec_from_file_location(
+        "_accounting_scheme", APP_DIR / "spaces" / "accounting_scheme.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module.observed_variables()
+
+
+def accounts_init():
+    """Balance sheet (bs__*) and transaction flows (tfm__*): computed by
+    the National_Accounts space at the beginning of each period"""
+    return {name: deterministic(0.0) for name in _accounting_variables()}
+
+
 # Parameters added to the scenario when absent (Caiani et al., 2016)
 DEFAULT_PARAMETERS = {
     "alpha_1": 0.9,     # propensity to consume out of income
@@ -77,6 +105,7 @@ DEFAULT_PARAMETERS = {
     "rho": 0.9,         # share of profits distributed as dividends
     "firm_cash_periods": 1.0,  # liquidity buffer of firms (periods of wage bill)
     "sigma_fn": 0.01,   # standard deviation of the adjustment shocks
+    "mu_kt": 0.2,       # initial mark-up of the KG firms
     **_public_and_bank_defaults(),
 }
 
@@ -131,40 +160,86 @@ def number_of_agents(model, agent_type):
                if agent["agent_type"] == agent_type)
 
 
-def firm_state(par, N, W):
-    """Stationary values of a firm with N units of labor"""
-    mu = par["mu_ct"]
+def capital_price(par, W):
+    """Price of capital that gives the rate of return r_bar (2.24) in the
+    stationary state (it does not depend on the size of the firm)"""
+    mu, kappa, tau = par["mu_ct"], par["kappa"], par["tau_c"]
+    N = 1.0
+    K = N * par["l_k"] / par["u_bar"]
+    Y = par["u_bar"] * par["mu_k"] * K
+    WB = W * N
+    sales = (1 + mu) * WB
+    interest = par["i_d"] * (par["firm_cash_periods"] * WB + sales)
+    book = par["r_bar"] * (kappa + 1) / (2 * kappa) - tau / kappa
+    if book <= 0:
+        raise ValueError("r_bar is too low for a positive price of capital")
+    return (mu * WB + interest) * (1 - tau) / book / K
+
+
+def firm_state(par, N, W, pK):
+    """Stationary values of a CG firm with N units of labor"""
+    mu, kappa = par["mu_ct"], par["kappa"]
     K = N * par["l_k"] / par["u_bar"]
     Y = par["u_bar"] * par["mu_k"] * K
     uc = W * N / Y
     p = (1 + mu) * uc
     WB = W * N
-    pK = mu * WB / (K * (par["r_bar"] + 1 / par["kappa"]))
-    capital_costs = K * pK / par["kappa"]
+    capital_costs = K * pK / kappa
     sales = p * Y
     firm_cash = par["firm_cash_periods"] * WB + sales
     interest = par["i_d"] * firm_cash
-    pi = par["r_bar"] * K * pK + interest
+    pi = mu * WB - capital_costs + interest
     taxes = par["tau_c"] * max(pi, 0.0)
-    div = sales + interest - WB - taxes
+    investment = capital_costs
+    div = sales + interest - WB - taxes - investment
+    OCF = pi * (1 - par["tau_c"]) + capital_costs
     return {"N": N, "K": K, "Y": Y, "uc": uc, "p": p, "WB": WB, "pK": pK,
             "pi": pi, "C": WB + capital_costs, "R": sales + interest,
-            "T": taxes, "div": div, "OCF": pi * (1 - par["tau_c"]) + capital_costs,
+            "T": taxes, "div": div, "OCF": OCF,
+            "r": OCF / (K * pK * (kappa + 1) / (2 * kappa)),
+            "i": K / kappa, "I": investment, "age": (kappa - 1) / 2,
             "inventory": par["nu"] * Y, "firm_cash": firm_cash, "Id": interest}
 
 
-def stationary_state(par, n_households, n_firms, n_banks, targets, iterations=500):
+def kg_firm_state(par, Y_k, W, mu_n):
+    """Stationary values of a KG firm that sells Y_k units"""
+    N = Y_k / mu_n
+    WB = W * N
+    p = (1 + par["mu_kt"]) * W / mu_n
+    sales = p * Y_k
+    firm_cash = par["firm_cash_periods"] * WB + sales
+    interest = par["i_d"] * firm_cash
+    pi = par["mu_kt"] * WB + interest
+    taxes = par["tau_k"] * max(pi, 0.0)
+    return {"N": N, "Y": Y_k, "WB": WB, "p": p, "uc": W / mu_n, "pi": pi,
+            "C": WB, "R": sales + interest, "T": taxes,
+            "div": sales + interest - WB - taxes,
+            "OCF": pi * (1 - par["tau_k"]), "inventory": par["nu"] * Y_k,
+            "firm_cash": firm_cash, "Id": interest}
+
+
+def stationary_state(par, n_households, n_firms, n_kg_firms, n_banks, targets,
+                     iterations=500):
     """Stationary values per firm, household and bank, and of the
     government and central bank (fixed point on g and household cash)"""
     W = targets.wage
     cap = targets.labor_capacity
-    H, F = n_households, n_firms
+    H, F, FK = n_households, n_firms, max(n_kg_firms, 1)
     u = par["u_w"]
     g = par.get("g_share", 0.2)
     hh_cash = 0.0
+    pK = capital_price(par, W)
+    mu_n = (1 + par["mu_kt"]) * W / pK
+    # KG labor per unit of CG labor: (l_k / u_bar) / (kappa mu_n)
+    kg_labor_ratio = par["l_k"] / par["u_bar"] / (par["kappa"] * mu_n) if n_kg_firms else 0.0
     for _ in range(iterations):
-        f = firm_state(par, (1 - u - g) * H * cap / F, W)
-        deposits = H * hh_cash + F * f["firm_cash"]
+        N = (1 - u - g) * H * cap / (F * (1 + kg_labor_ratio))
+        f = firm_state(par, N, W, pK)
+        k = kg_firm_state(par, F * f["i"] / FK, W, mu_n) if n_kg_firms else None
+        kg_cash = FK * k["firm_cash"] if k else 0.0
+        kg_div = FK * k["div"] if k else 0.0
+        kg_taxes = FK * k["T"] if k else 0.0
+        deposits = H * hh_cash + F * f["firm_cash"] + kg_cash
         nw = targets.bank_capital * deposits
         reserves = par["lr_target"] * deposits
         bonds_banks = deposits + nw - reserves
@@ -172,13 +247,13 @@ def stationary_state(par, n_households, n_firms, n_banks, targets, iterations=50
         pi_b = par["i_b"] * bonds_banks - par["i_d"] * deposits
         taxes_b = par["tau_b"] * max(pi_b, 0.0)
         div_b = max(0.0, par["rho_b"] * pi_b * (1 - par["tau_b"]))
-        hh_div = (f["div"] * F + div_b) / H
+        hh_div = (f["div"] * F + kg_div + div_b) / H
         y = (1 - u) * W * cap + par["i_d"] * hh_cash + hh_div
         dole = par["omega"] * W * u
         yd = (1 - par["tau_h"]) * y + dole
         sales_per_household = f["p"] * f["Y"] * F / H
         new_cash = max(0.0, (sales_per_household - par["alpha_1"] * yd) / par["alpha_2"])
-        taxes = par["tau_h"] * y * H + f["T"] * F + taxes_b
+        taxes = par["tau_h"] * y * H + f["T"] * F + kg_taxes + taxes_b
         revenue = taxes + par["i_b"] * bonds_cb
         spending_without_wages = dole * H + par["i_b"] * (bonds_banks + bonds_cb)
         new_g = min(max((revenue - spending_without_wages) / (W * cap * H), 0.0), 1 - u)
@@ -198,7 +273,8 @@ def stationary_state(par, n_households, n_firms, n_banks, targets, iterations=50
         "bank_pi": pi_b / n_banks, "bank_T": taxes_b / n_banks, "bank_div": div_b / n_banks,
         "B": bonds_banks + bonds_cb, "B_CB": bonds_cb, "taxes": taxes,
         "gov_wages": W * cap * g * H, "gov_labor": cap * g * H, "dole_total": dole * H, "pi_CB": par["i_b"] * bonds_cb,
-        "dividends": f["div"] * F + div_b,
+        "dividends": f["div"] * F + kg_div + div_b,
+        "mu_n": mu_n, "kg": k, "nu": par["nu"], "kg_labor": FK * k["N"] if k else 0.0,
     })
     return f
 
@@ -257,12 +333,44 @@ def firm_init(s, par, targets):
         "r_ct": deterministic(par["r_bar"], description=DERIVED),
         "g_ct": deterministic(0.0, description=DERIVED),
         "div_ct": deterministic(s["div"], description=DERIVED),
+        "i_ct": deterministic(s["i"], description="capital comprado no período anterior (unidades)"),
+        "I_ct": deterministic(s["I"], description="investimento do período anterior (valor)"),
+        "id_ct": deterministic(s["i"], description="demanda real de capital (2.26); " + DERIVED),
+        "Id_ct_e": deterministic(s["I"], description="demanda nominal de capital (2.27); " + DERIVED),
+        "age_kt": deterministic(s["age"], description="idade média do capital"),
         "T_ct": deterministic(s["T"], description="impostos sobre lucros (2.20); " + DERIVED),
         "OCF_ct": deterministic(s["OCF"], description="fluxo de caixa operacional (2.23); " + DERIVED),
         "Id_ct": deterministic(s["Id"], description="juros sobre depósitos (2.17); " + DERIVED),
         "LD_ct": deterministic(0.0, description="demanda de crédito (2.28); " + DERIVED),
         "new_loans": deterministic(0.0, description="empréstimos obtidos no período"),
         "L_ct": deterministic(0.0, description="estoque de empréstimos"),
+    }
+
+
+def kg_firm_init(s, par, targets):
+    k, cv = s["kg"], targets.cv
+    return {
+        "Se_kt": stochastic(k["Y"], cv),
+        "W_kt": stochastic(targets.wage, cv),
+        "mu_kt": stochastic(par["mu_kt"], cv),
+        "cash": stochastic(k["firm_cash"], cv),
+        "desired_output": deterministic(k["Y"], description=DERIVED),
+        "Ndc_t": deterministic(k["N"], description="demanda de trabalho (3.3); " + DERIVED),
+        "N_kt": deterministic(k["N"] / targets.labor_capacity, description=DERIVED),
+        "p_kt": deterministic(k["p"], description="preço do bem de capital (3.9); " + DERIVED),
+        "uc_kt": deterministic(k["uc"], description=DERIVED),
+        "Sq_kt": deterministic(k["Y"], description=DERIVED),
+        "invq_kt": deterministic(k["inventory"], description=DERIVED),
+        "R_kt": deterministic(k["R"], description="receitas (3.13); " + DERIVED),
+        "C_kt": deterministic(k["C"], description="custos (3.10); " + DERIVED),
+        "pi_kt": deterministic(k["pi"], description="lucros (3.17); " + DERIVED),
+        "T_kt": deterministic(k["T"], description="impostos (3.18); " + DERIVED),
+        "div_kt": deterministic(k["div"], description="dividendos (3.19); " + DERIVED),
+        "OCF_kt": deterministic(k["OCF"], description="fluxo de caixa operacional (3.21); " + DERIVED),
+        "Id_kt": deterministic(k["Id"], description="juros sobre depósitos (3.15); " + DERIVED),
+        "LD_kt": deterministic(0.0, description="demanda de crédito (3.22); " + DERIVED),
+        "new_loans": deterministic(0.0, description="empréstimos obtidos no período"),
+        "L_kt": deterministic(0.0, description="estoque de empréstimos"),
     }
 
 
@@ -332,7 +440,7 @@ def credit_market_init(s, par):
     }
 
 
-def market_init(s, n_households, n_firms, u_w, labor=False):
+def market_init(s, n_households, n_firms, u_w, labor=False, capital=False):
     stats = {
         "intensity_of_choice": deterministic(0.0, observed=False),
         "market_type": deterministic("random", observed=False),
@@ -342,8 +450,15 @@ def market_init(s, n_households, n_firms, u_w, labor=False):
         "traded_value": deterministic(0.0, description="valor negociado no período"),
         "avg_price": deterministic(0.0, description="preço médio dos negócios do período"),
     }
-    if labor:
-        stats["employment"] = deterministic(s["N"] * n_firms + s["gov_labor"],
+    if capital:
+        stats["market_demand"]["var_value"] = round(s["i"] * n_firms, 6)
+        # the KG firms offer production + inventories: (1 + nu) * demand
+        stats["market_supply"]["var_value"] = round((1 + s["nu"]) * s["i"] * n_firms, 6)
+        stats["traded_qnt"]["var_value"] = round(s["i"] * n_firms, 6)
+        stats["traded_value"]["var_value"] = round(s["I"] * n_firms, 6)
+        stats["avg_price"]["var_value"] = round(s["pK"], 6)
+    elif labor:
+        stats["employment"] = deterministic(s["N"] * n_firms + s["kg_labor"] + s["gov_labor"],
                                             description="trabalho contratado (total)")
         stats["unemployment_rate"] = deterministic(u_w, description="proporção de famílias sem contrato")
         stats["avg_wage"] = deterministic(s["WB"] / s["N"], description="salário médio dos contratos")
@@ -360,6 +475,7 @@ def calibrate(targets=CalibrationTargets(), model_file=MODEL_FILE,
     n_households = number_of_agents(model, "Household")
     n_firms = number_of_agents(model, "CGFirm")
     n_banks = max(number_of_agents(model, "Bank"), 1)
+    n_kg_firms = number_of_agents(model, "KGFirm")
 
     results = {}
     for name, scenario in scenarios["scenarios"].items():
@@ -367,13 +483,18 @@ def calibrate(targets=CalibrationTargets(), model_file=MODEL_FILE,
         for par_name, value in DEFAULT_PARAMETERS.items():
             variables.setdefault(par_name, {"var_type": "deterministic", "var_value": value})
         par = scenario_parameters(scenario)
-        s = stationary_state(par, n_households, n_firms, n_banks, targets)
-        # the share of the labor force hired by the government balances the budget
+        s = stationary_state(par, n_households, n_firms, n_kg_firms, n_banks, targets)
+        # the share of the labor force hired by the government balances the
+        # budget; the labor productivity of the KG firms gives the price of
+        # capital of the rate of return r_bar
         variables["g_share"] = {"var_type": "deterministic", "var_value": round(s["g_share"], 6)}
+        variables["mu_n"] = {"var_type": "deterministic", "var_value": round(s["mu_n"], 6)}
         par["g_share"] = s["g_share"]
+        par["mu_n"] = s["mu_n"]
         scenario["agents_init"] = {
             "Household": household_init(s, par, targets),
             "CGFirm": firm_init(s, par, targets),
+            **({"KGFirm": kg_firm_init(s, par, targets)} if n_kg_firms else {}),
             "Bank": bank_init(s, par, targets),
             "Government": government_init(s, par, n_households, targets),
             "CentralBank": central_bank_init(s),
@@ -381,7 +502,10 @@ def calibrate(targets=CalibrationTargets(), model_file=MODEL_FILE,
         scenario["spaces_init"] = {
             "CG_Market": market_init(s, n_households, n_firms, par["u_w"]),
             "Labor_Market": market_init(s, n_households, n_firms, par["u_w"], labor=True),
+            **({"KG_Market": market_init(s, n_households, n_firms, par["u_w"], capital=True)}
+               if n_kg_firms else {}),
             "Credit_Market": credit_market_init(s, par),
+            "National_Accounts": accounts_init(),
         }
         results[name] = s
 
@@ -400,7 +524,10 @@ def main():
     args = parser.parse_args()
     targets = CalibrationTargets(args.wage, args.labor_capacity, args.cv, args.bank_capital)
     for name, s in calibrate(targets).items():
-        print(f"{name}: " + ", ".join(f"{k}={v:.4g}" for k, v in s.items()))
+        print(f"{name}: " + ", ".join(f"{k}={v:.4g}" for k, v in s.items()
+                                      if isinstance(v, (int, float))))
+        if s.get("kg"):
+            print("  KG firm: " + ", ".join(f"{k}={v:.4g}" for k, v in s["kg"].items()))
     print(f"Updated {SCENARIOS_FILE}")
 
 

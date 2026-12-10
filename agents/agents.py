@@ -116,6 +116,38 @@ class EconomicAgent(DiscreteEventAgent):
             del flows[old]
         return flows.get(step, 0.0)
 
+    #################################
+    ### National accounts
+    #################################
+
+    def accounts(self):
+        """The National_Accounts space (None if the agent is not in it)"""
+        return self.spaces.get("National_Accounts")
+
+    def open_period(self):
+        """The first agent that acts in a period opens it in the national
+        accounts (after the initial allocations of the markets)"""
+        accounts = self.accounts()
+        if accounts is not None:
+            accounts.open_period(self.my_step)
+
+    def account_transfer(self, row, payer, receiver, amount, **accounts_kw):
+        """Records a payment in the transaction flow matrix"""
+        accounts = self.accounts()
+        if accounts is not None:
+            accounts.transfer(row, payer, receiver, amount, **accounts_kw)
+
+    def account_internal_flow(self, row, amount):
+        """Records a non-monetary flow (inventories, amortization)"""
+        accounts = self.accounts()
+        if accounts is not None:
+            accounts.internal_flow(row, self, amount)
+
+    def account_dividends(self, amount):
+        accounts = self.accounts()
+        if accounts is not None:
+            accounts.dividends(self, amount)
+
     def credit_market_allocation(self):
         """Initial deposits and bonds (once a run), if there is a credit market"""
         space = self.spaces.get("Credit_Market")
@@ -134,6 +166,7 @@ class EconomicAgent(DiscreteEventAgent):
             return 0.0
         self.bookkeeper.balance_sheet.pay(government, amount)
         government.receive_tax(amount, self.my_step)
+        self.account_transfer("taxes", self, government, amount)
         return amount
 
     def receive_interest(self, amount, step):

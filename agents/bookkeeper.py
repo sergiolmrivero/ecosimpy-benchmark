@@ -121,9 +121,10 @@ class Bookkeeper:
             # TODO: Este métodoo precisa de revisão
             # É ncessário lidar com ativo e passivo para os bens.
 
-            # Labor bought by a firm is registered in the workforce
-            # (get_accepted_offers -> add_to_workforce)
-            if a_good.c_category == "w":
+            # Labor bought by a firm is registered in the workforce and
+            # capital goods in the capital stock
+            # (get_accepted_offers -> add_to_workforce, add_to_capital_stock)
+            if a_good.c_category in ("w", "kg"):
                 return
             self.include_asset(a_good)
 
@@ -156,6 +157,12 @@ class Bookkeeper:
         Labor is paid in the wages (pay_wages), not in the contract."""
         if an_offer.c_category != "w":
             buyer.bookkeeper.pay(self.owner, an_offer.ammount())
+            if an_offer.c_category == "kg":
+                self.owner.account_transfer("investments", buyer, self.owner,
+                                            an_offer.ammount(), payer_account="KA")
+            else:
+                self.owner.account_transfer("consumption", buyer, self.owner,
+                                            an_offer.ammount())
         an_offer.c_owner = buyer
         buyer.bookkeeper.got_good(an_offer)
         self.offer.c_quantity -= an_offer.c_quantity
@@ -195,8 +202,43 @@ class FirmBookkeeper(Bookkeeper):
         for k_good in accepted_offers.values():
             id = id+1
             k_good.c_id = id
+            k_good.c_age = 0
             k_good.c_owner = self.owner
             self.balance_sheet.add_equipment(k_good)
+        if hasattr(self.owner, "got_capital"):
+            self.owner.got_capital(accepted_offers.values())
+
+    #################################
+    ### Capital stock (vintages)
+    #################################
+
+    def vintages(self):
+        return self.balance_sheet.capital_stock.values()
+
+    def capital_quantity(self):
+        return sum(k.c_quantity for k in self.vintages())
+
+    def capital_value(self):
+        return sum(k.c_quantity * k.c_price for k in self.vintages())
+
+    def capital_book_value(self, kappa):
+        """Value of the capital net of its age: sum k p (1 - age/kappa)"""
+        return sum(k.c_quantity * k.c_price * (1 - k.c_age / kappa)
+                   for k in self.vintages())
+
+    def expiring_capital(self, kappa):
+        """Capital that will reach the end of its life in the next period"""
+        return sum(k.c_quantity for k in self.vintages() if k.c_age >= kappa - 1)
+
+    def remove_expired_capital(self, kappa):
+        """The capital used for kappa periods is scrapped"""
+        stock = self.balance_sheet.capital_stock
+        for c_id in [c_id for c_id, k in stock.items() if k.c_age >= kappa]:
+            del stock[c_id]
+
+    def age_capital(self):
+        for k in self.vintages():
+            k.c_age += 1
 
     def add_to_workforce(self, accepted_offers):
  
@@ -261,6 +303,7 @@ class FirmBookkeeper(Bookkeeper):
         for worker, labor in self.workforce.items():
             wage = labor.ammount()
             self.pay(worker, wage)
+            self.owner.account_transfer("wages", self.owner, worker, wage)
      
     def labor_costs(self):
         """Calculate labor costs"""
@@ -316,6 +359,7 @@ class CGFirmBookkeeper(FirmBookkeeper):
             principal = loan.principal_due()
             self.balance_sheet.pay(loan.lender, interest + principal)
             loan.lender.receive_loan_payment(loan, interest, principal)
+            self.owner.account_transfer("loan_interest", self.owner, loan.lender, interest)
             paid += interest + principal
             if loan.is_repaid():
                 self.loans.remove(loan)

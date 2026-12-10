@@ -19,6 +19,14 @@
     "Credit_Market": {
       "space_type": "CreditMarket",
       "has_observer": true
+    },
+    "KG_Market": {
+      "space_type": "KGMarket",
+      "has_observer": true
+    },
+    "National_Accounts": {
+      "space_type": "NationalAccounts",
+      "has_observer": true
     }
   },
   "agents": {
@@ -27,7 +35,8 @@
       "agent_spaces": {
         "Labor_Market": true,
         "CG_Market": true,
-        "Credit_Market": true
+        "Credit_Market": true,
+        "National_Accounts": true
       },
       "no_of_agents": 5000,
       "has_observer": true
@@ -37,16 +46,31 @@
       "agent_spaces": {
         "Labor_Market": true,
         "CG_Market": true,
-        "Credit_Market": true
+        "Credit_Market": true,
+        "KG_Market": true,
+        "National_Accounts": true
       },
       "no_of_agents": 100,
+      "has_observer": true
+    },
+    "KG": {
+      "agent_type": "KGFirm",
+      "agent_spaces": {
+        "Labor_Market": true,
+        "KG_Market": true,
+        "CG_Market": true,
+        "Credit_Market": true,
+        "National_Accounts": true
+      },
+      "no_of_agents": 20,
       "has_observer": true
     },
     "BK": {
       "agent_type": "Bank",
       "agent_spaces": {
         "Credit_Market": true,
-        "CG_Market": true
+        "CG_Market": true,
+        "National_Accounts": true
       },
       "no_of_agents": 10,
       "has_observer": true
@@ -55,7 +79,8 @@
       "agent_type": "Government",
       "agent_spaces": {
         "Labor_Market": true,
-        "Credit_Market": true
+        "Credit_Market": true,
+        "National_Accounts": true
       },
       "no_of_agents": 1,
       "has_observer": true
@@ -63,7 +88,8 @@
     "CB": {
       "agent_type": "CentralBank",
       "agent_spaces": {
-        "Credit_Market": true
+        "Credit_Market": true,
+        "National_Accounts": true
       },
       "no_of_agents": 1,
       "has_observer": true

@@ -10,12 +10,12 @@ from scipy import stats
 KEYS = ["scenario", "run", "step"]
 META_COLS = {"simulation", "observer", "scenario", "run", "step", "time",
              "agent_name", "agent_role", "space_name"}
-AGENT_TYPES = ["Household", "CGFirm", "Bank", "Government", "CentralBank"]
-SPACE_NAMES = ["CG_Market", "Labor_Market", "Credit_Market"]
-MEANS_FILES = {"Household": "household_means.csv", "CGFirm": "cg_means.csv",
+AGENT_TYPES = ["Household", "CGFirm", "KGFirm", "Bank", "Government", "CentralBank"]
+SPACE_NAMES = ["CG_Market", "KG_Market", "Labor_Market", "Credit_Market"]
+MEANS_FILES = {"Household": "household_means.csv", "CGFirm": "cg_means.csv", "KGFirm": "kg_means.csv",
                "Bank": "bank_means.csv", "Government": "government.csv",
                "CentralBank": "central_bank.csv",
-               "CG_Market": "cg_market.csv", "Labor_Market": "labor_market.csv",
+               "CG_Market": "cg_market.csv", "KG_Market": "kg_market.csv", "Labor_Market": "labor_market.csv",
                "Credit_Market": "credit_market.csv"}
 
 KERNEL_BANDWIDTH = 3.0   # desvio-padrão do kernel gaussiano, em períodos (None = sem suavização)
@@ -194,3 +194,107 @@ def plot_grid(df, title_prefix, ncol=4, bandwidth=KERNEL_BANDWIDTH,
         fig.suptitle(f"{title_prefix} — {scenario} ({smooth_txt}; {n_runs} réplicas)")
         fig.tight_layout()
         plt.show()
+
+
+# ---------------------------------------------------------------------------
+# Contas nacionais: balanço agregado e matriz de fluxos de transações
+# (Caiani et al., 2016, Apêndice B, tabelas 1 e 2)
+# ---------------------------------------------------------------------------
+
+ACCOUNTS_SPACE = "National_Accounts"
+
+
+def _accounting_scheme():
+    """Esquema contábil (spaces/accounting_scheme.py), lido sem importar
+    o pacote spaces (que importa o EcoSimpy)"""
+    import importlib.util
+    path = Path(__file__).resolve().parent / "spaces" / "accounting_scheme.py"
+    spec = importlib.util.spec_from_file_location("_accounting_scheme", path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def load_accounts(input_dir, sim=None):
+    """Observações do espaço National_Accounts (uma linha por
+    cenário/réplica/período)"""
+    return load_observer_data(input_dir, ACCOUNTS_SPACE, sim, kind="space")
+
+
+def _mean_over_runs(accounts, scenario, step):
+    rows = accounts[(accounts["scenario"] == scenario) & (accounts["step"] == step)]
+    if rows.empty:
+        raise ValueError(f"Sem observações de {ACCOUNTS_SPACE} no período {step} ({scenario}).")
+    return rows.mean(numeric_only=True)
+
+
+def balance_sheet_table(accounts, scenario, step):
+    """Balanço agregado no início do período `step`, média entre as
+    réplicas: ativos (+), passivos (-); a linha Net worth é a soma de cada
+    coluna e a coluna Total a soma de cada linha (só os bens reais não se
+    anulam)."""
+    scheme = _accounting_scheme()
+    values = _mean_over_runs(accounts, scenario, step)
+    sectors = [label for _, label in scheme.SECTORS]
+    table = pd.DataFrame(0.0, index=[label for _, label, _ in scheme.BS_ROWS], columns=sectors)
+    for (sector, sector_label) in scheme.SECTORS:
+        for row, row_label, holders in scheme.BS_ROWS:
+            if sector in holders:
+                table.loc[row_label, sector_label] = values[scheme.bs_var(row, sector)]
+    table.loc["Net worth"] = table.sum(axis=0)
+    table["Total"] = table.sum(axis=1)
+    return table
+
+
+def transaction_flow_table(accounts, scenario, period):
+    """Matriz de fluxos de transações do período `period`, média entre as
+    réplicas: fontes (+), usos (-); CA = conta corrente, KA = conta de
+    capital. A coluna Σ soma cada linha e a linha Δ Total cada coluna:
+    ambas devem ser zero. O observador grava, no período t, os fluxos do
+    período t-1."""
+    scheme = _accounting_scheme()
+    values = _mean_over_runs(accounts, scenario, period + 1)
+    columns = pd.MultiIndex.from_tuples([(label, account) for _, label, account in scheme.TFM_COLUMNS])
+    table = pd.DataFrame(0.0, index=[label for _, label, _ in scheme.TFM_ROWS], columns=columns)
+    for key, label, account in scheme.TFM_COLUMNS:
+        for row, row_label, used in scheme.TFM_ROWS:
+            if key in used:
+                table.loc[row_label, (label, account)] = values[scheme.tfm_var(row, key)]
+    table[("Σ", "")] = table.sum(axis=1)
+    table.loc["Δ Total"] = table.sum(axis=0)
+    return table
+
+
+def style_accounting_table(table, caption, decimals=1):
+    """Tabela formatada (separador de milhares, zeros como 0)"""
+    clean = table.mask(table.abs() < 0.5 * 10 ** -decimals, 0.0)
+    return (clean.style
+            .format(lambda v: "0" if v == 0 else f"{v:+,.{decimals}f}")
+            .set_caption(caption)
+            .set_table_styles([{"selector": "caption",
+                                "props": [("font-weight", "bold"), ("font-size", "110%"),
+                                          ("text-align", "left")]}]))
+
+
+def accounting_tables(input_dir, sim=None, period=0):
+    """As tabelas de cada cenário: balanço inicial (período 0), balanço
+    final (início do último período), matriz de fluxos de `period`
+    (inicial: 0) e matriz de fluxos final. Os fluxos de um período são
+    fechados quando o período seguinte começa: a matriz final é a do último
+    período completo (o penúltimo passo do cenário).
+    Retorna {cenário: {nome: DataFrame}}."""
+    accounts = load_accounts(input_dir, sim)
+    if accounts.empty:
+        return {}
+    tables = {}
+    for scenario in accounts["scenario"].unique():
+        last = int(accounts.loc[accounts["scenario"] == scenario, "step"].max())
+        tables[scenario] = {
+            "Aggregate balance sheet (initial situation).": balance_sheet_table(accounts, scenario, 0),
+            "Aggregate balance sheet (final situation).": balance_sheet_table(accounts, scenario, last),
+            "Aggregate transaction flow matrix (initial situation).":
+                transaction_flow_table(accounts, scenario, period),
+            f"Aggregate transaction flow matrix (final situation, period {last - 1}).":
+                transaction_flow_table(accounts, scenario, last - 1),
+        }
+    return tables
