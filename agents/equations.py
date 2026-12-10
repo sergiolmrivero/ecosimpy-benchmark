@@ -153,7 +153,8 @@ class Equations():
         """
 
         FN_mu = np.random.lognormal(1.0, 0.03)
-        if inv_t_1/s_et <= self.nu:
+        # without sales the inventories are too high
+        if s_et > 0 and inv_t_1/s_et <= self.nu:
             mu_t = mu_xt + (1 + FN_mu)
         else:
             mu_t = mu_xt + (1 - FN_mu)

@@ -45,6 +45,10 @@ class CGFirm(Firm):
         self.labor_mkt_name = "Labor_Market"
         self.cg_mkt_name = "CG_Market"
         self.first = True
+
+        # sales in the consumer goods market in the current period
+        self.sales_qnt = 0.0
+        self.sales_value = 0.0
      
 
 
@@ -56,6 +60,8 @@ class CGFirm(Firm):
             self.eq.get_constants(self.active_scenario)
             self.create_initial_values()
             self.first = False
+        else:
+            self.register_sales()
 
         self.create_expectations()
         self.compute_desired_output()
@@ -80,6 +86,32 @@ class CGFirm(Firm):
         self.distribute_dividends()
         self.select_deposit_bank()
         self.pay_taxes()
+        self.update_observed_vars()
+
+    def register_sales(self):
+        """Sales (S_ct) are the sales in the consumer goods market
+        in the last period"""
+        self.S_ct.c_quantity = self.sales_qnt
+        if self.sales_qnt > 0:
+            self.S_ct.c_price = self.sales_value / self.sales_qnt
+        self.sales_qnt = 0.0
+        self.sales_value = 0.0
+
+    def got_partial_contract(self, a_market, a_contract, buyer):
+        """The firm sold a_contract (consumer goods)"""
+        if a_market.name == self.cg_mkt_name:
+            self.sales_qnt += a_contract.c_quantity
+            self.sales_value += a_contract.ammount()
+
+    def update_observed_vars(self):
+        """Keeps the observed variables (scenarios.json) in step
+        with the objects used by the firm"""
+        self.desired_output = self.yd_ct.c_quantity
+        self.kc_t = self.K_ct.c_quantity
+        self.workforce()
+        average_wage = self.bookkeeper.average_wage()
+        if average_wage is not None:
+            self.W_ct = average_wage
 
 
     def create_expectations(self):
@@ -118,16 +150,18 @@ class CGFirm(Firm):
 
         self.lay_off_from_turnover()
 
-        self.Ndc_t_1 = self.Ndc_t_1    
+        self.Ndc_t_1 = self.Ndc_t
         self.Ndc_t = self.eq.ndct(self.K_ct.c_quantity, self.ud_ct)
-  
-        self.delta_N_ct = self.Ndc_t - self.Ndc_t_1
+
+        # labor missing (or in excess) in relation to the labor contracted
+        self.delta_N_ct = self.Ndc_t - self.bookkeeper.employed_labor()
 
         if self.delta_N_ct > 0:
             self.labor_demand.c_quantity = self.delta_N_ct
-        elif self.delta_N_ct < 0:
-            self.delta_N_ct *= -1
-            self.lay_off(self.delta_N_ct)
+        else:
+            self.labor_demand.c_quantity = 0.0
+            if self.delta_N_ct < 0:
+                self.bookkeeper.lay_off_labor(-self.delta_N_ct)
 
     def lay_off(self, delta_N_ct):
         """ Lay of the employees"""

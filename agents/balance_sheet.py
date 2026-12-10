@@ -98,7 +98,7 @@ class BalanceSheet:
         if "labor" in self.assets:
             my_labor = self.assets["labor"]
             my_labor.c_quantity += labor.c_quantity
-            my_labor.c_price += (my_labor.c_price + labor.c_price)/2
+            my_labor.c_price = (my_labor.c_price + labor.c_price)/2
         else:
             my_labor = Labor()
             my_labor.c_price = labor.c_price

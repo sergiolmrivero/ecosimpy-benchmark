@@ -121,6 +121,10 @@ class Bookkeeper:
             # TODO: Este métodoo precisa de revisão
             # É ncessário lidar com ativo e passivo para os bens.
 
+            # Labor bought by a firm is registered in the workforce
+            # (get_accepted_offers -> add_to_workforce)
+            if a_good.c_category == "w":
+                return
             self.include_asset(a_good)
 
       
@@ -146,11 +150,16 @@ class Bookkeeper:
                                  an_offer 
                        ):
         
+        """The seller sold an_offer (a contract with the traded quantity)
+        from its offer: the offer is reduced by the traded quantity and the
+        seller is informed of the contract."""
         buyer.bookkeeper.pay(self.owner, an_offer.ammount())
         an_offer.c_owner = buyer
         buyer.bookkeeper.got_good(an_offer)
         self.offer.c_quantity -= an_offer.c_quantity
-        self.owner.got_partial_contract(market, self.offer, buyer)
+        if self.offer.c_quantity < 0:
+            self.offer.c_quantity = 0.0
+        self.owner.got_partial_contract(market, an_offer, buyer)
 
 
 
@@ -192,18 +201,48 @@ class FirmBookkeeper(Bookkeeper):
         for labor in accepted_offers.values():
             labor.c_owner = self.owner
             worker = labor.c_producer
-            self.workforce[worker] = labor
+            if worker in self.workforce:
+                # the worker already works for the firm: the contracts are joined
+                contract = self.workforce[worker]
+                total = contract.c_quantity + labor.c_quantity
+                if total > 0:
+                    contract.c_price = (contract.c_price * contract.c_quantity +
+                                        labor.c_price * labor.c_quantity) / total
+                contract.c_quantity = total
+            else:
+                self.workforce[worker] = labor
             self.balance_sheet.add_labor(labor)
-            worker.is_employed()
+
+    def fire(self, worker):
+        """Ends the contract of a worker"""
+        labor = self.workforce.pop(worker)
+        self.balance_sheet.reduce_labor(labor)
+        worker.lost_job(labor)
 
     def lay_off(self, N_ct):
         N_ct = int(N_ct)
         for _ in range(N_ct):
             if len(self.workforce) > 0:
                 worker = random.choice(list(self.workforce.keys()))
-                labor = self.workforce.pop(worker)
-                self.balance_sheet.reduce_labor(labor)
-                worker.is_unemployed()
+                self.fire(worker)
+
+    def lay_off_labor(self, excess_labor):
+        """Lays off random workers until the excess of labor is removed"""
+        while excess_labor > 0 and len(self.workforce) > 0:
+            worker = random.choice(list(self.workforce.keys()))
+            excess_labor -= self.workforce[worker].c_quantity
+            self.fire(worker)
+
+    def employed_labor(self):
+        """Total quantity of labor contracted by the firm"""
+        return sum(labor.c_quantity for labor in self.workforce.values())
+
+    def average_wage(self):
+        """Average wage (by unit of labor) of the workforce; None without workers"""
+        quantity = self.employed_labor()
+        if quantity <= 0:
+            return None
+        return self.labor_costs() / quantity
         
 
     def lay_off_from_turnover(self, upsilon):
@@ -211,9 +250,7 @@ class FirmBookkeeper(Bookkeeper):
         lay_offs = int(lay_offs)
         for _ in range(lay_offs):
             worker = random.choice(list(self.workforce.keys()))
-            labor = self.workforce.pop(worker)
-            self.balance_sheet.reduce_labor(labor)
-            worker.is_unemployed()
+            self.fire(worker)
 
     
     def pay_wages(self):
@@ -299,10 +336,18 @@ class HHBookkeeper(Bookkeeper):
     
 
     def add_consumption_goods(self, consumption):
-        
-        self.consumption.c_quantity = consumption.c_quantity
-        self.consumption.c_price = (self.consumption.c_price +
-                                    consumption.c_price)/2
+        """Adds a purchase to the goods bought in the period
+        (the price is the average price paid, weighted by quantity)"""
+        total = self.consumption.c_quantity + consumption.c_quantity
+        if total > 0:
+            self.consumption.c_price = (self.consumption.c_price * self.consumption.c_quantity +
+                                        consumption.c_price * consumption.c_quantity) / total
+        self.consumption.c_quantity = total
+
+    def reset_consumption(self):
+        """Starts a new period of purchases"""
+        self.consumption.c_quantity = 0.0
+        self.consumption.c_price = 0.0
 
 
     def create_labor_capacity(self, labor):

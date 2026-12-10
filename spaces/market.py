@@ -28,42 +28,46 @@ class Market(Space):
 
 
     def matching(self):
+        """Matches each demand with the offers in the market.
 
-        self.market_not_empty = True
-
+        Every trade (full or partial) is a new contract with the traded
+        quantity, created from a copy of the offer: the seller's offer is
+        reduced by the traded quantity (in the seller's bookkeeper) and the
+        buyer receives the contract. An offer leaves the market when it is
+        sold out; demands and offers with zero quantity do not trade. At the
+        end of the matching the offers not sold are released.
+        """
         while self.has_demand():
-            self.a_demand = self.get_demand()
-            self.this_remaining_demand = self.a_demand.c_quantity
-            self.buyer = self.a_demand.c_owner
-            self.have_unmet_demand = True
+            a_demand = self.get_demand()
+            buyer = a_demand.c_owner
+            remaining_demand = a_demand.c_quantity
+            # the contracts of this buyer only
+            self.accepted_offers = {}
 
-            while self.have_unmet_demand:
-                if self.has_offers():
-                    self.an_offer = self.get_offer()
-                    self.seller = self.an_offer.c_producer
-                    if self.an_offer.c_quantity <= self.this_remaining_demand:
-                        self.this_remaining_demand -= self.an_offer.c_quantity
-                        self.seller.offer_accepted(self, self.buyer)
-                        self.accepted_offers[self.seller.name] = self.an_offer
-                        self.offers.pop(self.seller.name)
-                    else:
-                        self.partial_offer = self.set_partial_offer(self.an_offer)
-                        self.partial_offer.c_quantity = self.this_remaining_demand
-                        self.an_offer.c_quantity -= self.this_remaining_demand
-                        self.this_remaining_demand = 0.0
-                        self.have_unmet_demand = False
-                        self.seller.offer_partially_accepted(self, self.buyer, self.partial_offer)
-                        self.accepted_offers[self.seller.name] = self.partial_offer
-                    if self.this_remaining_demand == 0:
-                        self.have_unmet_demand = False
-                        self.release_offers()
-                        self.buyer.demand_is_met()
-                        self.buyer.get_accepted_offers(self.accepted_offers)
+            while remaining_demand > 0 and self.has_offers():
+                an_offer = self.get_offer()
+                seller = an_offer.c_producer
+                if an_offer.c_quantity <= 0:
+                    self.offers.pop(seller.name, None)
+                    continue
 
-                else:
-                    self.market_has_no_offers()
-                    self.have_unmet_demand = False
-                    self.buyer.get_accepted_offers(self.accepted_offers)
+                contract = self.set_partial_offer(an_offer)
+                contract.c_quantity = min(an_offer.c_quantity, remaining_demand)
+                remaining_demand -= contract.c_quantity
+                seller.offer_partially_accepted(self, buyer, contract)
+                self.accepted_offers[seller.name] = contract
+
+                if an_offer.c_quantity <= 0:
+                    self.offers.pop(seller.name, None)
+
+            if remaining_demand > 0:
+                buyer.demand_not_met()
+            else:
+                buyer.demand_is_met()
+            if self.accepted_offers:
+                buyer.get_accepted_offers(self.accepted_offers)
+
+        self.release_offers()
 
 
 
