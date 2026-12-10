@@ -24,6 +24,7 @@ def run_simulation(config_json_file="config.json"):
     )
     benchmark_sim.initialize_simulation()
     benchmark_sim.execute_simulation()
+    return benchmark_sim
 
 
 def main():
@@ -32,8 +33,8 @@ def main():
 
     configure_environment()
     activate_virtualenv()
-    run_simulation()
-    process_outputs(input_dir, output_dir)
+    benchmark_sim = run_simulation()
+    process_outputs(input_dir, output_dir, sim=benchmark_sim)
     household_means, cg_means = load_means(output_dir)
     plot_grid(household_means, "Household", ncol=4)
     plot_grid(cg_means, "CGFirm", ncol=4)

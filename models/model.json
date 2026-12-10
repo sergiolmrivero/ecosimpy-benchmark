@@ -1,60 +1,40 @@
 {
   "simulation_name": "macro_model",
-  "simulation_parameters": [
-  ],
   "model_name": "macro_model",
-  "schedule": [
-    {
-      "schedule_type": "MixedSchedule",
-      "schedule_name": "MyMxSchd"
+  "simulation_parameters": {},
+  "schedule": {
+    "MyMxSchd": {
+      "schedule_type": "MixedSchedule"
     }
-  ],
-  "spaces": [
-    {
+  },
+  "spaces": {
+    "CG_Market": {
       "space_type": "CGMarket",
-      "space_name": "CG_Market",
-      "action_set": "market_action_set",
-      "action_class": "Market_action_set",
-      "space_variables": {
-        "intensity_of_choice": 0.0,
-        "market_type": "random"
-      }
+      "has_observer": false
     },
-    {
+    "Labor_Market": {
       "space_type": "LaborMarket",
-      "space_name": "Labor_Market",
-      "action_set": "market_action_set",
-      "action_class": "Market_action_set",
-      "space_variables": {
-        "intensity_of_choice": 0.0,
-        "market_type": "random"
-      }
+      "has_observer": false
     }
-  ],
-  "agents_classes":[
-    "Household",
-    "CGFirm"
-  ],
-  "agents": [
-    {
+  },
+  "agents": {
+    "HH": {
       "agent_type": "Household",
-      "agent_prefix": "HH",
-      "agent_spaces": [
-        "Labor_Market",
-        "CG_Market"
-      ],
+      "agent_spaces": {
+        "Labor_Market": true,
+        "CG_Market": true
+      },
       "no_of_agents": 5000,
       "has_observer": true
     },
-    {
+    "CG": {
       "agent_type": "CGFirm",
-      "agent_prefix": "CG",
-      "agent_spaces": [
-        "Labor_Market",
-        "CG_Market"
-      ],
+      "agent_spaces": {
+        "Labor_Market": true,
+        "CG_Market": true
+      },
       "no_of_agents": 100,
       "has_observer": true
     }
-  ]
+  }
 }

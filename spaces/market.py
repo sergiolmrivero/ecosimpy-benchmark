@@ -15,9 +15,9 @@ import random
 
 class Market(Space):
     """ Abstract Market """
-    def __init__(self, model, name, variables):
+    def __init__(self, model, name):
         """ Intialize abstract market """
-        super().__init__(model, name, variables)
+        super().__init__(model, name)
         self.offers = {}
         self.demand = {}
         self.accepted_offers = {}
@@ -212,8 +212,8 @@ class CGMarket(Market):
     Args:
         Market (_type_): _description_
     """
-    def __init__(self, model, name, variables):
-        super().__init__(model, name, variables)
+    def __init__(self, model, name):
+        super().__init__(model, name)
 
 
 class LaborMarket(Market):
@@ -223,7 +223,7 @@ class LaborMarket(Market):
         Market (_type_): _description_
     """
 
-    def __init__(self, model, name, variables):
-        super().__init__(model, name, variables)
+    def __init__(self, model, name):
+        super().__init__(model, name)
 
         
