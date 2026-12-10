@@ -29,6 +29,7 @@ from .firm import Firm
 from  .bookkeeper import CGFirmBookkeeper
 from .equations import CGFirmEquations
 from .goods import CapitalGood, ConsumptionGood, Labor
+from .bank import choose_banks
 
 
 
@@ -54,6 +55,8 @@ class CGFirm(Firm):
         # sales in the consumer goods market in the current period
         self.sales_qnt = 0.0
         self.sales_value = 0.0
+        # banks: deposit bank (credit market), interest received on deposits
+        self.deposit_bank = None
 
     def new_run(self):
         """Resets the internal state for a new run"""
@@ -78,6 +81,7 @@ class CGFirm(Firm):
    
         self.initialize()
         self.get_a_space(self.labor_mkt_name).initial_allocation()
+        self.credit_market_allocation()
         if self.periods > 0:
             self.register_sales()
         self.periods += 1
@@ -101,10 +105,9 @@ class CGFirm(Firm):
         self.buy_K_goods()
         self.pay_loans()
         self.pay_wages()
-
+        self.pay_taxes()
         self.distribute_dividends()
         self.select_deposit_bank()
-        self.pay_taxes()
         self.update_observed_vars()
 
     def register_sales(self):
@@ -135,6 +138,47 @@ class CGFirm(Firm):
         self.p_ct = self.y_ct.c_price
         self.invq_ct = self.inv_ct.c_quantity
         self.cash = self.bookkeeper.balance_sheet.assets["cash"].c_quantity
+        self.L_ct = self.bookkeeper.outstanding_loans()
+
+    def compute_credit_demand(self):
+        """Credit demand (2.28), without investment (no capital goods
+        sector: I^D = 0): expected dividends (on the profits of the last
+        period) + precautionary deposits (sigma * W^e * N^D) - expected
+        operating cash flow (the OCF of the last period) - deposits"""
+        div_e = max(0.0, self.eq.rho * self.pi_ct * (1 - self.eq.tau_c))
+        cash = self.bookkeeper.balance_sheet.assets["cash"].c_quantity
+        self.LD_ct = self.eq.LD_ct(0.0, div_e, self.W_ct, self.Ndc_t,
+                                   self.OCF_ct, cash)
+
+    def select_lending_bank(self):
+        """The firm asks for credit to a sample of banks, the lowest
+        interest rate first (steps 6 and 7)"""
+        self.new_loans = 0.0
+        if self.LD_ct <= 0:
+            return
+        space = self.spaces.get("Credit_Market")
+        if space is None or not space.banks:
+            return
+        remaining = self.LD_ct
+        for bank in choose_banks(space.banks, self.eq.credit_sample):
+            granted = bank.request_loan(self, remaining)
+            remaining -= granted
+            if remaining <= 1e-9:
+                break
+
+    def got_loan(self, loan):
+        """A bank granted a loan: the firm receives the money"""
+        self.bookkeeper.add_loan(loan)
+        self.bookkeeper.receive(loan.principal)
+        self.new_loans += loan.principal
+
+    def pay_loans(self):
+        """Interest and principal repayments (step 12)"""
+        self.bookkeeper.pay_loans()
+
+    def pay_taxes(self):
+        """Taxes on profits (2.20), paid to the government (step 14)"""
+        self.T_ct = self.pay_tax(self.eq.T_ct(self.pi_ct))
 
     def distribute_dividends(self):
         """The firm distributes dividends to the households, through the
@@ -362,9 +406,12 @@ class CGFirm(Firm):
         yet: 0) + change in inventories valued at unit cost"""
 
         sales_value = self.S_ct.c_quantity * self.S_ct.c_price
-        delta_inventory = self.uc_ct * (self.inv_ct.c_quantity - self.inv_q_last)
+        self.delta_inventory = self.uc_ct * (self.inv_ct.c_quantity - self.inv_q_last)
         self.inv_q_last = self.inv_ct.c_quantity
-        self.R_ct = self.eq.R_ct(sales_value, 0.0, delta_inventory)
+        # interest on deposits received in the last period (2.17)
+        if self.my_step > 0:
+            self.Id_ct = self.flow("interest", self.my_step - 1)
+        self.R_ct = self.eq.R_ct(sales_value, self.Id_ct, self.delta_inventory)
 
     def compute_total_profits(self):
         """Profits and profit rate (profits / value of the capital stock)"""
@@ -372,6 +419,10 @@ class CGFirm(Firm):
         self.pi_ct = self.eq.pi_ct(self.R_ct, self.C_ct)
         capital_value = self.K_ct.c_quantity * self.K_ct.c_price
         self.r_ct = self.pi_ct / capital_value if capital_value > 0 else 0.0
+        # operating cash flow (2.23)
+        self.OCF_ct = self.eq.OCF_ct(self.pi_ct, self.eq.Ck_ct(),
+                                     self.delta_inventory,
+                                     self.bookkeeper.principal_due())
 
 
 
@@ -447,6 +498,10 @@ class CGFirm(Firm):
 
         # Profit rate (the normal profit rate at the start)
         self.r_ct = self.eq.r_bar
+        # credit: no loans at the start
+        self.LD_ct = 0.0
+        self.new_loans = 0.0
+        self.L_ct = 0.0
 
         # the labor demand is not an asset: the labor contracted is
         # registered in the workforce

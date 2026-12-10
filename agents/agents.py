@@ -1,3 +1,6 @@
+import math
+import random
+
 from EcoSimpy import DiscreteEventAgent
 from .bookkeeper import Bookkeeper
 
@@ -58,6 +61,7 @@ class EconomicAgent(DiscreteEventAgent):
         """A new run starts: EcoSimpy resets the scenario variables of the
         agents, not the agent objects, so the internal state is reset here
         (subclasses extend it). The spaces of the agent are reset too."""
+        self.flows = {}
         for space in self.spaces.values():
             if hasattr(space, "new_run"):
                 space.new_run()
@@ -97,8 +101,62 @@ class EconomicAgent(DiscreteEventAgent):
     def pay_taxes(self):
         """Economic Agent pay taxes"""
 
+    def record_flow(self, name, amount, step):
+        """Records a flow (taxes, interest, dole...) in the period (step)
+        when it was paid. The agents act in random order, so a flow is
+        attributed to its period, not to the time since the last step."""
+        flows = self.__dict__.setdefault("flows", {}).setdefault(name, {})
+        flows[step] = flows.get(step, 0.0) + amount
+
+    def flow(self, name, step):
+        """Total of a flow paid in the period (step); older periods are
+        discarded"""
+        flows = self.__dict__.setdefault("flows", {}).get(name, {})
+        for old in [s for s in flows if s < step]:
+            del flows[old]
+        return flows.get(step, 0.0)
+
+    def credit_market_allocation(self):
+        """Initial deposits and bonds (once a run), if there is a credit market"""
+        space = self.spaces.get("Credit_Market")
+        if space is not None:
+            space.initial_allocation()
+
+    def government(self):
+        """The government of the simulation (None if there is none)"""
+        governments = self.simulation.agents_by_type.get("Government", {})
+        return next(iter(governments.values()), None)
+
+    def pay_tax(self, amount):
+        """Pays taxes to the government (returns the amount paid)"""
+        government = self.government()
+        if government is None or amount <= 0:
+            return 0.0
+        self.bookkeeper.balance_sheet.pay(government, amount)
+        government.receive_tax(amount, self.my_step)
+        return amount
+
+    def receive_interest(self, amount, step):
+        """Interest on deposits paid by the bank of the agent in the period"""
+        self.bookkeeper.receive(amount)
+        self.record_flow("interest", amount, step)
+
     def select_deposit_bank(self):
-        """Economic Agent select deposit bank"""
+        """Deposit market (nd-07, step 16): the agent compares the interest
+        rate on deposits of its bank with the rate of another bank, chosen
+        at random, and moves its deposits with probability
+        1 - exp(-eps_d * (i_new - i_old) / i_new) when the new rate is higher."""
+        bank = getattr(self, "deposit_bank", None)
+        space = self.spaces.get("Credit_Market")
+        if bank is None or space is None or len(space.banks) < 2:
+            return
+        other = random.choice(space.banks)
+        if other is bank or other.id_bt <= bank.id_bt:
+            return
+        probability = 1 - math.exp(-bank.eq.eps_d * (other.id_bt - bank.id_bt) / other.id_bt)
+        if random.random() < probability:
+            bank.remove_client(self)
+            other.add_client(self)
 
     def pay(self, seller, quantity):
         self.bookkeeper.pay(seller, quantity)

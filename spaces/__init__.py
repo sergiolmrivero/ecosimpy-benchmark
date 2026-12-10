@@ -1,3 +1,3 @@
-from .market import Market, CGMarket, LaborMarket
+from .market import Market, CGMarket, LaborMarket, CreditMarket
 
-__all__ = ["Market", "CGMarket", "LaborMarket"]
+__all__ = ["Market", "CGMarket", "LaborMarket", "CreditMarket"]

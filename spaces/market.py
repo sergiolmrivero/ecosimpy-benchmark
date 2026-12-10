@@ -288,6 +288,9 @@ class LaborMarket(Market):
         self.employment = sum(w.labor_contracted.c_quantity for w in workers)
         unemployed = sum(1 for w in workers if w.labor_contracted.c_quantity <= 0)
         self.unemployment_rate = unemployed / len(workers) if workers else 0.0
+        wages = sum(w.labor_contracted.ammount() for w in workers)
+        if self.employment > 0:
+            self.avg_wage = wages / self.employment
 
     def initial_allocation(self):
         """Initial employment (once a run, before the first market).
@@ -325,4 +328,113 @@ class LaborMarket(Market):
             if needs[firm] <= 1e-9:
                 del needs[firm]
 
-        
+
+class CreditMarket(Market):
+    """Credit and deposits market: banks, central bank and government.
+
+    The loans are negotiated directly between firms and banks
+    (Bank.request_loan), the deposits move between banks when the
+    depositors change their bank (EconomicAgent.select_deposit_bank) and
+    the bonds are sold by the government (Government.issue_bonds). The
+    market keeps the list of banks and the central bank, makes the initial
+    allocation of deposits and bonds, and computes the statistics of the
+    period, including the stock-flow consistency gap (sfc_gap), that must
+    be zero.
+    """
+
+    def __init__(self, model, name):
+        super().__init__(model, name)
+        self.allocated = False
+        self.banks = []
+        self.central_bank = None
+
+    def new_run(self):
+        super().new_run()
+        self.allocated = False
+        self.banks = []
+        self.central_bank = None
+
+    def initial_allocation(self):
+        """Initial balance sheets (once a run, before the first step).
+
+        Each household and firm deposits its cash in a bank chosen at
+        random. The banks hold reserves equal to the target liquidity ratio
+        (lr_target * deposits) and buy bonds with the rest of their funds
+        (deposits + net worth); the central bank holds the bonds that match
+        the reserves and the account of the government.
+        """
+        if self.allocated:
+            return
+        self.allocated = True
+
+        agents = list(self.agents.values())
+        for agent in agents:
+            if hasattr(agent, "initialize"):
+                agent.initialize()
+
+        self.banks = [agent for agent in agents if hasattr(agent, "request_loan")]
+        cbs = [agent for agent in agents if hasattr(agent, "cash_advance")]
+        self.central_bank = cbs[0] if cbs else None
+        governments = [agent for agent in agents if hasattr(agent, "issue_bonds")]
+        if not self.banks:
+            return
+
+        for agent in agents:
+            if hasattr(agent, "deposit_bank"):
+                random.choice(self.banks).add_client(agent)
+
+        bonds = {}
+        reserves = 0.0
+        for bank in self.banks:
+            deposits = bank.deposits()
+            bank_reserves = bank.eq.lr_target * deposits
+            bank.B_bt = max(0.0, deposits + bank.NW - bank.L_bt - bank_reserves)
+            reserves += bank.reserves(deposits)
+            if bank.B_bt > 0:
+                bonds[bank] = bank.B_bt
+        if governments and self.central_bank is not None:
+            government = governments[0]
+            # money in transit (dividends not yet distributed) and CB
+            # profits not yet transferred, if any agent acted before
+            B_CB = (reserves + government.account_balance()
+                    + self.money_in_transit() + self.central_bank.profits)
+            self.central_bank.B_CB = B_CB
+            if B_CB > 0:
+                bonds[self.central_bank] = B_CB
+            government.set_initial_bonds(bonds)
+        self.avg_il = sum(bank.il_bt for bank in self.banks) / len(self.banks)
+        self.avg_id = sum(bank.id_bt for bank in self.banks) / len(self.banks)
+
+    def update(self):
+        """Statistics of the period"""
+        if not self.banks:
+            return
+        n = len(self.banks)
+        self.avg_il = sum(bank.il_bt for bank in self.banks) / n
+        self.avg_id = sum(bank.id_bt for bank in self.banks) / n
+        self.loans = sum(bank.L_bt for bank in self.banks)
+        self.deposits = sum(bank.deposits() for bank in self.banks)
+        self.reserves = sum(bank.reserves() for bank in self.banks)
+        self.bonds_banks = sum(bank.B_bt for bank in self.banks)
+        self.net_worth_banks = sum(bank.NW for bank in self.banks)
+        cb = self.central_bank
+        self.bonds_cb = cb.B_CB if cb is not None else 0.0
+        self.cash_advances = sum(cb.cash_advances.values()) if cb is not None else 0.0
+        self.sfc_gap = self.stock_flow_gap()
+
+    def money_in_transit(self):
+        """Dividends collected by the CG market and not yet distributed"""
+        return sum(getattr(space, "dividends_pool", 0.0)
+                   for space in self.simulation.spaces.values())
+
+    def stock_flow_gap(self):
+        """deposits + NW of banks + government account + CB profits not
+        transferred + dividends in transit - loans - bonds (must be 0)"""
+        government = next((agent for agent in self.agents.values()
+                           if hasattr(agent, "issue_bonds")), None)
+        if government is None or self.central_bank is None:
+            return 0.0
+        return (self.deposits + self.net_worth_banks + government.account_balance()
+                + self.central_bank.profits + self.money_in_transit()
+                - self.loans - government.total_bonds())
+

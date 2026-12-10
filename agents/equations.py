@@ -19,6 +19,28 @@ Todo:
 import numpy as np
 
 
+# Parameters of taxes, government, banks and central bank
+# (Caiani et al., 2016; nd-08 and nd-09). Rates are per period.
+PUBLIC_AND_BANK_DEFAULTS = {
+    "tau_h": 0.18,        # tax rate on household income (5.4)
+    "tau_c": 0.18,        # tax rate on the profits of CG firms (2.20)
+    "tau_b": 0.18,        # tax rate on the profits of banks (6.2)
+    "omega": 0.4,         # dole, as a share of the average wage (6.7)
+    "g_share": 0.2,       # share of the labor force hired by the government (6.4)
+    "i_b": 0.005,         # interest rate on government bonds (6.8)
+    "i_a": 0.005,         # interest rate on cash advances (7.1)
+    "i_l": 0.0075,        # initial interest rate on loans (4.2)
+    "i_d": 0.0025,        # initial interest rate on deposits (4.6)
+    "cr_target": 0.06,    # target capital ratio of banks, CR^T >= 0.06 (4.1)
+    "lr_target": 0.08,    # target liquidity ratio of banks, reserves / deposits (4.6)
+    "zeta": 1.0,          # risk aversion of banks towards CG firms (4.5)
+    "delta": 0.5,         # share of a loan recovered in case of default
+    "rho_b": 0.6,         # share of bank profits after taxes paid as dividends
+    "eps_d": 4.0,         # intensity of choice in the deposit market
+    "credit_sample": 2,   # banks contacted by a firm asking for credit
+}
+
+
 
 class Equations():
     """ The equations class for the benchmark model implementation"""
@@ -87,6 +109,18 @@ class Equations():
         # liquidity buffer of the firms, in periods of wage bill
         self.firm_cash_periods = getattr(self.active_scenario, "firm_cash_periods", None)
         self.firm_cash_periods = 1.0 if self.firm_cash_periods is None else self.firm_cash_periods
+
+        # Taxes, government, banks and central bank (nd-09, sections 2.11, 4, 5, 6, 7).
+        # The defaults are used when the parameter is not in scenarios.json.
+        for name, default in PUBLIC_AND_BANK_DEFAULTS.items():
+            setattr(self, name, self.param(name, default))
+        # mandatory lower bound of the capital ratio target (nd-09, note 3)
+        self.cr_target = max(self.cr_target, 0.06)
+
+    def param(self, name, default):
+        """Value of a scenario variable, or the default when it is absent"""
+        value = getattr(self.active_scenario, name, None)
+        return default if value is None else value
 
 
     def fn(self):
@@ -301,17 +335,39 @@ class CGFirmEquations(Equations):
 
         return self.gamma_1*((r_ct - self.r_bar)/self.r_bar) + self.gamma_2*((ud_ct - self.u_bar)/self.u_bar)
 
-    def div_ct(self, pi_ct, cash, cash_buffer):
-        """Dividends: share rho of the (positive) profits, plus the cash
-        above the liquidity buffer. Without a capital goods sector the
-        retained profits and amortization are not invested; paying out the
-        excess cash keeps the money in circulation."""
+    def T_ct(self, pi_ct):
+        """Taxes on profits (2.20): T = max(tau_c * pi, 0)"""
 
-        div = self.rho * max(pi_ct, 0.0)
+        return max(self.tau_c * pi_ct, 0.0)
+
+    def div_ct(self, pi_ct, cash, cash_buffer):
+        """Dividends (2.21): max(0, rho * pi * (1 - tau_c)), plus the cash
+        above the liquidity buffer (cash is the cash after taxes). Without
+        a capital goods sector the retained profits and amortization are
+        not invested; paying out the excess cash keeps the money in
+        circulation."""
+
+        div = max(0.0, self.rho * pi_ct * (1 - self.tau_c))
         excess_cash = cash - div - cash_buffer
         if excess_cash > 0:
             div += excess_cash
         return div
+
+    def OCF_ct(self, pi_ct, Ck_ct, delta_inventory_value, Lp_ct):
+        """Operating cash flow (2.23):
+        OCF = pi * (1 - tau_c) + Ck - Inv - principal repayments"""
+
+        return pi_ct * (1 - self.tau_c) + Ck_ct - delta_inventory_value - Lp_ct
+
+    def LD_ct(self, I_d, div_e, W_e, N_d, OCF_e, deposits):
+        """Credit demand (2.28): L^D = I^D + Div^e + sigma * W^e * N^D - OCF^e.
+
+        The deposits of the firm (D_{t-1}) are subtracted: the firm asks
+        for a loan only when its internal funds do not cover the
+        precautionary reserve (nd-09, 2.14)."""
+
+        demand = I_d + div_e + self.firm_cash_periods * W_e * N_d - OCF_e - deposits
+        return max(demand, 0.0)
 
     def pi_ct(self, R_ct, C_ct):
         """
@@ -373,6 +429,16 @@ class HHEquations(Equations):
 
 
 
+    def yd_ht(self, y_ht, dole):
+        """Disposable income (5.4): (1 - tau_h) * y + dole"""
+
+        return (1 - self.tau_h) * y_ht + dole
+
+    def T_ht(self, y_ht):
+        """Taxes on the gross income: tau_h * y"""
+
+        return max(self.tau_h * y_ht, 0.0)
+
     def demand(self, income, cash, pe_ht):
         """Consumption demand (quantity): alpha_1 * income + alpha_2 * wealth,
         at the expected price"""
@@ -404,5 +470,118 @@ class HHEquations(Equations):
         return self.wdht
 
 
-        
+
+class BankEquations(Equations):
+    """Bank equations (nd-09, section 4)"""
+
+    def __init__(self, active_scenario, agent):
+        super().__init__(active_scenario, agent)
+
+    def CR_bt(self, NW_bt, L_tot):
+        """Capital ratio (4.1): NW / L (infinite without loans)"""
+
+        return NW_bt / L_tot if L_tot > 0 else float("inf")
+
+    def LR_bt(self, R_bt, D_bt):
+        """Liquidity ratio: reserves / deposits (infinite without deposits)"""
+
+        return R_bt / D_bt if D_bt > 0 else float("inf")
+
+    def il_bt(self, il_avg, CR_bt):
+        """Interest rate on loans (4.2-4.3): the market average of the last
+        period rises by FN when the capital ratio is below the target and
+        falls otherwise"""
+
+        if CR_bt < self.cr_target:
+            return il_avg * (1 + self.fn())
+        return il_avg * (1 - self.fn())
+
+    def id_bt(self, id_bt_1, LR_bt):
+        """Interest rate on deposits (4.6): rises by FN when the liquidity
+        ratio is below the target and falls otherwise"""
+
+        if LR_bt < self.lr_target:
+            return id_bt_1 * (1 + self.fn())
+        return id_bt_1 * (1 - self.fn())
+
+    def ds(self, il_bt, L_d):
+        """Debt service of a loan (4.4): (i_l + 1/eta) * L^d"""
+
+        return (il_bt + 1 / self.eta) * L_d
+
+    def pr_default(self, OCF, ds):
+        """Probability of default (4.5): 1 / (1 + exp((OCF - zeta*ds) / ds))"""
+
+        if ds <= 0:
+            return 0.0
+        x = (OCF - self.zeta * ds) / ds
+        x = min(max(x, -50.0), 50.0)
+        return 1.0 / (1.0 + np.exp(x))
+
+    def expected_return(self, il_bt, L_d, pr):
+        """Expected return of a loan: the interest over the life of the loan
+        (constant principal repayments) when it is repaid, and the loss of
+        the share not recovered (1 - delta) in case of default, weighted by
+        their probabilities"""
+
+        interest = il_bt * L_d * (self.eta + 1) / 2
+        return (1 - pr) * interest - pr * (1 - self.delta) * L_d
+
+    def T_bt(self, pi_bt):
+        """Taxes on bank profits: max(tau_b * pi, 0)"""
+
+        return max(self.tau_b * pi_bt, 0.0)
+
+    def div_bt(self, pi_bt):
+        """Bank dividends: max(0, rho_b * pi * (1 - tau_b))"""
+
+        return max(0.0, self.rho_b * pi_bt * (1 - self.tau_b))
+
+    def bond_demand(self, R_bt, D_bt):
+        """Bonds bought by a bank: the reserves above the target liquidity
+        ratio (lr_target * deposits)"""
+
+        return max(0.0, R_bt - self.lr_target * D_bt)
+
+
+class GovernmentEquations(Equations):
+    """Government and central bank equations (nd-09, sections 6 and 7)"""
+
+    def __init__(self, active_scenario, agent):
+        super().__init__(active_scenario, agent)
+
+    def N_gt(self, N_t):
+        """Government workforce (6.4): g * N"""
+
+        return self.g_share * N_t
+
+    def layoff(self, N_gt):
+        """Government lay-offs (6.5): upsilon * N_g"""
+
+        return self.upsilon * N_gt
+
+    def dole(self, avg_wage):
+        """Unemployment benefit of one unemployed worker: omega * average wage"""
+
+        return self.omega * avg_wage
+
+    def yg_t(self, T_t, pi_CB):
+        """Government income (6.3): taxes + central bank profits"""
+
+        return T_t + pi_CB
+
+    def G_t(self, W_gt, UD_t, B_t_1):
+        """Government expenditure (6.9): W_g + UD + i_b * B_{t-1}"""
+
+        return W_gt + UD_t + self.i_b * B_t_1
+
+    def Gb_t(self, yg_t, G_t):
+        """Government budget balance (6.10)"""
+
+        return yg_t - G_t
+
+    def pi_CB(self, B_CB_1, CA_1):
+        """Central bank profits (7.1): i_b * B_CB + i_a * CA"""
+
+        return self.i_b * B_CB_1 + self.i_a * CA_1
 

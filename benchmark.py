@@ -36,9 +36,8 @@ def main():
     activate_virtualenv()
     benchmark_sim = run_simulation()
     process_outputs(input_dir, output_dir, sim=benchmark_sim)
-    household_means, cg_means = load_means(output_dir)
-    plot_grid(household_means, "Household", ncol=4)
-    plot_grid(cg_means, "CGFirm", ncol=4)
+    for agent_type, agent_means in load_means(output_dir).items():
+        plot_grid(agent_means, agent_type, ncol=4)
     for space_name, series in load_market_series(output_dir).items():
         plot_grid(series, space_name, ncol=4)
 

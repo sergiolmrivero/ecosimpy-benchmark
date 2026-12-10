@@ -11,7 +11,8 @@ from .agents import EconomicAgent
 from .firm import Firm
 from .cgfirm import CGFirm
 from .kgfirm import KGFirm
-from .bank import Bank
+from .bank import Bank, LoanContract
+from .government import Government, CentralBank
 from .household import Household
 from .bookkeeper import Bookkeeper, FirmBookkeeper, CGFirmBookkeeper, HHBookkeeper
 from .goods import Good, ConsumptionGood, CapitalGood, Labor, Loan
@@ -26,6 +27,6 @@ __copyright__ = 'Copyright %s Ecos_p Team' % datetime.date.today().year
 
 
 __all__ = ["EconomicAgent", "Household", "Firm", "CGFirm", "KGFirm", 
-           "Bank", "Bookkeeper", "FirmBookkeeper", "CGFirmBookkeeper",  "HHBookkeeper",
+           "Bank", "LoanContract", "Government", "CentralBank", "Bookkeeper", "FirmBookkeeper", "CGFirmBookkeeper",  "HHBookkeeper",
            "Good", "ConsumptionGood", "CapitalGood", "Labor", "Loan"]
 

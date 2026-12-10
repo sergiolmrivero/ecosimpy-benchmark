@@ -15,6 +15,10 @@
     "Labor_Market": {
       "space_type": "LaborMarket",
       "has_observer": true
+    },
+    "Credit_Market": {
+      "space_type": "CreditMarket",
+      "has_observer": true
     }
   },
   "agents": {
@@ -22,7 +26,8 @@
       "agent_type": "Household",
       "agent_spaces": {
         "Labor_Market": true,
-        "CG_Market": true
+        "CG_Market": true,
+        "Credit_Market": true
       },
       "no_of_agents": 5000,
       "has_observer": true
@@ -31,9 +36,36 @@
       "agent_type": "CGFirm",
       "agent_spaces": {
         "Labor_Market": true,
-        "CG_Market": true
+        "CG_Market": true,
+        "Credit_Market": true
       },
       "no_of_agents": 100,
+      "has_observer": true
+    },
+    "BK": {
+      "agent_type": "Bank",
+      "agent_spaces": {
+        "Credit_Market": true,
+        "CG_Market": true
+      },
+      "no_of_agents": 10,
+      "has_observer": true
+    },
+    "GOV": {
+      "agent_type": "Government",
+      "agent_spaces": {
+        "Labor_Market": true,
+        "Credit_Market": true
+      },
+      "no_of_agents": 1,
+      "has_observer": true
+    },
+    "CB": {
+      "agent_type": "CentralBank",
+      "agent_spaces": {
+        "Credit_Market": true
+      },
+      "no_of_agents": 1,
       "has_observer": true
     }
   }

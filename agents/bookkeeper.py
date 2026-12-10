@@ -283,20 +283,43 @@ class CGFirmBookkeeper(FirmBookkeeper):
     def __init__(self, owner, assets=None, liabilities=None, 
                  cash=None, consumption=None):
         super().__init__(owner, assets, liabilities, cash)
+        # loans of the firm (bank.LoanContract)
+        self.loans = []
 
 
     def add_loan(self, a_loan):
-
-        self.balance_sheet.include_loan(a_loan)
+        """A loan granted by a bank (bank.LoanContract)"""
+        self.loans.append(a_loan)
 
 
     def loan_costs(self, eta):
-        """Return the total loan cost
+        """Interest due on the outstanding loans (2.13)
 
         Returns:
-            float: The sum of the loan costs by period.
+            float: The sum of the interest of the loans in the period.
         """
-        return self.balance_sheet.loan_costs(eta)
+        return sum(loan.interest_due() for loan in self.loans)
+
+    def principal_due(self):
+        """Principal repayments of the period (2.22)"""
+        return sum(loan.principal_due() for loan in self.loans)
+
+    def outstanding_loans(self):
+        return sum(loan.outstanding for loan in self.loans)
+
+    def pay_loans(self):
+        """Pays interest and principal of the loans to the banks (step 12);
+        returns the total paid"""
+        paid = 0.0
+        for loan in list(self.loans):
+            interest = loan.interest_due()
+            principal = loan.principal_due()
+            self.balance_sheet.pay(loan.lender, interest + principal)
+            loan.lender.receive_loan_payment(loan, interest, principal)
+            paid += interest + principal
+            if loan.is_repaid():
+                self.loans.remove(loan)
+        return paid
 
 
     def capital_costs(self, kappa):

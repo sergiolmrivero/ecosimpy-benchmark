@@ -10,10 +10,13 @@ from scipy import stats
 KEYS = ["scenario", "run", "step"]
 META_COLS = {"simulation", "observer", "scenario", "run", "step", "time",
              "agent_name", "agent_role", "space_name"}
-AGENT_TYPES = ["Household", "CGFirm"]
-SPACE_NAMES = ["CG_Market", "Labor_Market"]
+AGENT_TYPES = ["Household", "CGFirm", "Bank", "Government", "CentralBank"]
+SPACE_NAMES = ["CG_Market", "Labor_Market", "Credit_Market"]
 MEANS_FILES = {"Household": "household_means.csv", "CGFirm": "cg_means.csv",
-               "CG_Market": "cg_market.csv", "Labor_Market": "labor_market.csv"}
+               "Bank": "bank_means.csv", "Government": "government.csv",
+               "CentralBank": "central_bank.csv",
+               "CG_Market": "cg_market.csv", "Labor_Market": "labor_market.csv",
+               "Credit_Market": "credit_market.csv"}
 
 KERNEL_BANDWIDTH = 3.0   # desvio-padrão do kernel gaussiano, em períodos (None = sem suavização)
 CI_LEVEL = 0.95          # nível do intervalo de confiança entre réplicas
@@ -111,17 +114,16 @@ def process_outputs(input_dir, output_dir, sim=None):
 
 
 def load_means(output_dir):
-    """Lê as médias gravadas por process_outputs: (household_means, cg_means).
+    """Lê as médias gravadas por process_outputs: {agent_type: df}.
     As séries dos mercados são lidas por load_market_series."""
-    loaded = []
+    loaded = {}
     for agent_type in AGENT_TYPES:
         path = Path(output_dir) / MEANS_FILES[agent_type]
         if path.exists():
-            loaded.append(pd.read_csv(path))
+            loaded[agent_type] = pd.read_csv(path)
         else:
-            loaded.append(None)
             print(f"Arquivo {path.name} não encontrado.")
-    return tuple(loaded)
+    return loaded
 
 
 def load_market_series(output_dir):

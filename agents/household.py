@@ -47,8 +47,8 @@ class Household(EconomicAgent):
         self.first_step = True
         self.periods = 0
         self.div_received = 0.0
+        self.deposit_bank = None
 
-   
 
 
 
@@ -57,6 +57,7 @@ class Household(EconomicAgent):
         """
         self.initialize()
         self.get_a_space(self.labor_mkt_name).initial_allocation()
+        self.credit_market_allocation()
         self.register_dividends()
         self.create_expectations()
         self.compute_reservation_wages()
@@ -65,6 +66,7 @@ class Household(EconomicAgent):
         self.demand_goods()
         self.consume()
         self.pay_taxes()
+        self.select_deposit_bank()
         self.update_observed_vars()
 
 
@@ -74,6 +76,7 @@ class Household(EconomicAgent):
         self.first_step = True
         self.periods = 0
         self.div_received = 0.0
+        self.deposit_bank = None
         self.bookkeeper = HHBookkeeper(self)
 
     def initialize(self):
@@ -144,7 +147,6 @@ class Household(EconomicAgent):
         self.unemployed = self.labor_contracted.c_quantity <= 0
         if self.unemployed:
             self.u_ht_n += 1
-            self.receive_dole()
         self.offer_labor()
 
 
@@ -163,25 +165,33 @@ class Household(EconomicAgent):
         space = self.get_a_space(self.labor_mkt_name)
         self.bookkeeper.set_offer(space, self.offered_labor)
 
-    def receive_dole(self):
-        """ Unemployed worker receive dole from government
+    def receive_dole(self, amount, step):
+        """Unemployed worker receives the dole from the government in the
+        period (step); the government has already paid it"""
+        self.bookkeeper.receive(amount)
+        self.record_flow("dole", amount, step)
 
-        Todo: Rewrite
-        """
-    
     def calculate_income(self):
-        """Income: wages of the labor contracts (wage x quantity of labor)
-        + dividends received in the last period"""
+        """Gross income (5.3): wages of the labor contracts (wage x quantity
+        of labor) + interest on deposits + dividends of the last period.
+        Disposable income (5.4): (1 - tau_h) * income + dole"""
 
-        self.income = self.bookkeeper.calculate_income() + self.div_ht
+        self.income = self.bookkeeper.calculate_income() + self.int_ht + self.div_ht
+        self.yd_ht = self.eq.yd_ht(self.income, self.dole_ht)
 
     def register_dividends(self):
-        """Dividends received in the last period (div_ht); in the first
-        period div_ht is the value of the scenario"""
+        """Dividends, interest and dole received in the last period; in the
+        first period they are the values of the scenario"""
         if self.periods > 0:
             self.div_ht = self.div_received
+            self.int_ht = self.flow("interest", self.my_step - 1)
+            self.dole_ht = self.flow("dole", self.my_step - 1)
         self.div_received = 0.0
         self.periods += 1
+
+    def pay_taxes(self):
+        """Taxes on the gross income (step 14)"""
+        self.T_ht = self.pay_tax(self.eq.T_ht(self.income))
 
     def receive_dividends(self, amount):
         """The household receives dividends (paid by the CG market)"""
@@ -229,7 +239,7 @@ class Household(EconomicAgent):
         at the expected price"""
 
         self.calculate_income()
-        self.demand_qnt = self.eq.demand(self.income,
+        self.demand_qnt = self.eq.demand(self.yd_ht,
                                          self.bookkeeper.balance_sheet.assets["cash"].c_quantity,
                                          self.pe_ht)
         self.consumption_good.c_quantity = self.demand_qnt
