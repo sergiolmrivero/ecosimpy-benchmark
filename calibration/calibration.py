@@ -189,7 +189,7 @@ CAIANI_2016 = {
     "credit_sample": 3,      # potential partners in the credit market (chi_l)
 }
 
-DERIVED = "calculada pelo modelo a cada período; o valor inicial é o do estado estacionário"
+DERIVED = "computed by the model in each period; the initial value is the stationary state value"
 
 
 @dataclass
@@ -418,10 +418,10 @@ def household_init(s, par, targets):
             "var_type": "stochastic",
             "var_dist": bernoulli(par["u_w"]),
             "observed": True,
-            "description": "situação inicial; desempregado = sem contrato de trabalho"},
+            "description": "initial status; unemployed = no labor contract"},
         "labor_capacity": deterministic(targets.labor_capacity, observed=False),
-        "labor_qnt": deterministic(0.0, description="trabalho contratado (alocação inicial no período 0)"),
-        "hourly_wage": deterministic(0.0, description="salário do último contrato (alocação inicial no período 0)"),
+        "labor_qnt": deterministic(0.0, description="hired labor (initial allocation in period 0)"),
+        "hourly_wage": deterministic(0.0, description="wage of the last contract (initial allocation in period 0)"),
         "wd_ht": stochastic(targets.wage, cv),
         "wd_ht_1": stochastic(targets.wage, cv),
         "u_ht_n": deterministic(0.0),
@@ -429,15 +429,15 @@ def household_init(s, par, targets):
         "pe_ht_1": stochastic(s["p"], cv),
         "cash": stochastic(s["hh_cash"], cv),
         "shares": deterministic(1.0, observed=False,
-                                description="participação nos dividendos (proporcional às ações)"),
-        "div_ht": deterministic(s["hh_div"], description="dividendos recebidos no período anterior"),
-        "int_ht": deterministic(s["hh_int"], description="juros sobre depósitos recebidos no período anterior"),
-        "dole_ht": deterministic(s["hh_dole"], description="seguro-desemprego recebido no período anterior (média no estado estacionário)"),
-        "income": deterministic(s["hh_income"], description="renda bruta (5.3); " + DERIVED),
-        "yd_ht": deterministic(s["hh_yd"], description="renda disponível (5.4); " + DERIVED),
-        "T_ht": deterministic(s["hh_tax"], description="impostos pagos; " + DERIVED),
+                                description="share of the dividends (proportional to the shares held)"),
+        "div_ht": deterministic(s["hh_div"], description="dividends received in the previous period"),
+        "int_ht": deterministic(s["hh_int"], description="interest on deposits received in the previous period"),
+        "dole_ht": deterministic(s["hh_dole"], description="unemployment benefit received in the previous period (mean in the stationary state)"),
+        "income": deterministic(s["hh_income"], description="gross income (5.3); " + DERIVED),
+        "yd_ht": deterministic(s["hh_yd"], description="disposable income (5.4); " + DERIVED),
+        "T_ht": deterministic(s["hh_tax"], description="taxes paid; " + DERIVED),
         "demand_qnt": deterministic(demand, description=DERIVED),
-        "c_ht": deterministic(demand, description="bens comprados no período anterior"),
+        "c_ht": deterministic(demand, description="goods bought in the previous period"),
     }
 
 
@@ -464,18 +464,18 @@ def firm_init(s, par, targets):
         "r_ct": deterministic(par["r_bar"], description=DERIVED),
         "g_ct": deterministic(0.0, description=DERIVED),
         "div_ct": deterministic(s["div"], description=DERIVED),
-        "i_ct": deterministic(s["i"], description="capital comprado no período anterior (unidades)"),
-        "I_ct": deterministic(s["I"], description="investimento do período anterior (valor)"),
-        "id_ct": deterministic(s["i"], description="demanda real de capital (2.26); " + DERIVED),
-        "Id_ct_e": deterministic(s["I"], description="demanda nominal de capital (2.27); " + DERIVED),
-        "age_kt": deterministic(s["age"], description="idade média do capital"),
-        "T_ct": deterministic(s["T"], description="impostos sobre lucros (2.20); " + DERIVED),
-        "OCF_ct": deterministic(s["OCF"], description="fluxo de caixa operacional (2.23); " + DERIVED),
-        "Id_ct": deterministic(s["Id"], description="juros sobre depósitos (2.17); " + DERIVED),
-        "LD_ct": deterministic(s["P"], description="demanda de crédito (2.28); " + DERIVED),
-        "new_loans": deterministic(s["P"], description="empréstimos obtidos no período"),
-        "L_ct": deterministic(s["L"], description="estoque de empréstimos (eta - 1 empréstimos "
-                                                  "do estado estacionário, dados pelo mercado de crédito)"),
+        "i_ct": deterministic(s["i"], description="capital bought in the previous period (units)"),
+        "I_ct": deterministic(s["I"], description="investment of the previous period (value)"),
+        "id_ct": deterministic(s["i"], description="real demand for capital (2.26); " + DERIVED),
+        "Id_ct_e": deterministic(s["I"], description="nominal demand for capital (2.27); " + DERIVED),
+        "age_kt": deterministic(s["age"], description="average age of the capital"),
+        "T_ct": deterministic(s["T"], description="taxes on profits (2.20); " + DERIVED),
+        "OCF_ct": deterministic(s["OCF"], description="operating cash flow (2.23); " + DERIVED),
+        "Id_ct": deterministic(s["Id"], description="interest on deposits (2.17); " + DERIVED),
+        "LD_ct": deterministic(s["P"], description="credit demand (2.28); " + DERIVED),
+        "new_loans": deterministic(s["P"], description="loans obtained in the period"),
+        "L_ct": deterministic(s["L"], description="stock of loans (eta - 1 loans "
+                                                  "of the stationary state, granted by the credit market)"),
     }
 
 
@@ -487,92 +487,92 @@ def kg_firm_init(s, par, targets):
         "mu_kt": stochastic(par["mu_kt"], cv),
         "cash": stochastic(k["firm_cash"], cv),
         "desired_output": deterministic(k["Y"], description=DERIVED),
-        "Ndc_t": deterministic(k["N"], description="demanda de trabalho (3.3); " + DERIVED),
+        "Ndc_t": deterministic(k["N"], description="labor demand (3.3); " + DERIVED),
         "N_kt": deterministic(k["N"] / targets.labor_capacity, description=DERIVED),
-        "p_kt": deterministic(k["p"], description="preço do bem de capital (3.9); " + DERIVED),
+        "p_kt": deterministic(k["p"], description="price of the capital good (3.9); " + DERIVED),
         "uc_kt": deterministic(k["uc"], description=DERIVED),
         "Sq_kt": deterministic(k["Y"], description=DERIVED),
         "invq_kt": deterministic(k["inventory"], description=DERIVED),
-        "R_kt": deterministic(k["R"], description="receitas (3.13); " + DERIVED),
-        "C_kt": deterministic(k["C"], description="custos (3.10); " + DERIVED),
-        "pi_kt": deterministic(k["pi"], description="lucros (3.17); " + DERIVED),
-        "T_kt": deterministic(k["T"], description="impostos (3.18); " + DERIVED),
-        "div_kt": deterministic(k["div"], description="dividendos (3.19); " + DERIVED),
-        "OCF_kt": deterministic(k["OCF"], description="fluxo de caixa operacional (3.21); " + DERIVED),
-        "Id_kt": deterministic(k["Id"], description="juros sobre depósitos (3.15); " + DERIVED),
-        "LD_kt": deterministic(k["P"], description="demanda de crédito (3.22); " + DERIVED),
-        "new_loans": deterministic(k["P"], description="empréstimos obtidos no período"),
-        "L_kt": deterministic(k["L"], description="estoque de empréstimos (eta - 1 empréstimos "
-                                                  "do estado estacionário, dados pelo mercado de crédito)"),
+        "R_kt": deterministic(k["R"], description="revenues (3.13); " + DERIVED),
+        "C_kt": deterministic(k["C"], description="costs (3.10); " + DERIVED),
+        "pi_kt": deterministic(k["pi"], description="profits (3.17); " + DERIVED),
+        "T_kt": deterministic(k["T"], description="taxes (3.18); " + DERIVED),
+        "div_kt": deterministic(k["div"], description="dividends (3.19); " + DERIVED),
+        "OCF_kt": deterministic(k["OCF"], description="operating cash flow (3.21); " + DERIVED),
+        "Id_kt": deterministic(k["Id"], description="interest on deposits (3.15); " + DERIVED),
+        "LD_kt": deterministic(k["P"], description="credit demand (3.22); " + DERIVED),
+        "new_loans": deterministic(k["P"], description="loans obtained in the period"),
+        "L_kt": deterministic(k["L"], description="stock of loans (eta - 1 loans "
+                                                  "of the stationary state, granted by the credit market)"),
     }
 
 
 def bank_init(s, par, targets):
     return {
         "NW_bt": stochastic(s["bank_nw"], targets.cv,
-                            description="patrimônio líquido (L + B + R - D - CA)"),
-        "il_bt": deterministic(par["i_l"], description="taxa de juros dos empréstimos (4.2)"),
-        "id_bt": deterministic(par["i_d"], description="taxa de juros dos depósitos (4.6)"),
-        "L_bt": deterministic(0.0, description="empréstimos (dados pelo mercado de crédito: "
-                                               "os empréstimos iniciais das firmas)"),
-        "D_bt": deterministic(s["bank_D"], description="depósitos"),
-        "R_bt": deterministic(s["bank_R"], description="reservas no banco central"),
-        "B_bt": deterministic(s["bank_B"], description="títulos do governo"),
-        "CA_bt": deterministic(0.0, description="adiantamentos do banco central"),
+                            description="net worth (L + B + R - D - CA)"),
+        "il_bt": deterministic(par["i_l"], description="interest rate on loans (4.2)"),
+        "id_bt": deterministic(par["i_d"], description="interest rate on deposits (4.6)"),
+        "L_bt": deterministic(0.0, description="loans (granted by the credit market: "
+                                               "the initial loans of the firms)"),
+        "D_bt": deterministic(s["bank_D"], description="deposits"),
+        "R_bt": deterministic(s["bank_R"], description="reserves at the central bank"),
+        "B_bt": deterministic(s["bank_B"], description="government bonds"),
+        "CA_bt": deterministic(0.0, description="cash advances from the central bank"),
         "CR_bt": deterministic(s["bank_nw"] / s["bank_L"] if s["bank_L"] else 0.0,
-                               description="razão de capital NW/L (4.1)"),
-        "LR_bt": deterministic(par["lr_target"], description="razão de liquidez R/D"),
+                               description="capital ratio NW/L (4.1)"),
+        "LR_bt": deterministic(par["lr_target"], description="liquidity ratio R/D"),
         "pi_bt": deterministic(s["bank_pi"], description=DERIVED),
         "T_bt": deterministic(s["bank_T"], description=DERIVED),
         "div_bt": deterministic(s["bank_div"], description=DERIVED),
-        "n_clients": deterministic(0.0, description="número de depositantes"),
+        "n_clients": deterministic(0.0, description="number of depositors"),
         "loans_granted": deterministic(s["new_loans_total"] / len_banks(s),
-                                       description="empréstimos concedidos no período"),
+                                       description="loans granted in the period"),
     }
 
 
 def government_init(s, par, n_households, targets):
     labor = s["g_share"] * n_households * targets.labor_capacity
     return {
-        "account": deterministic(0.0, description="conta do governo no banco central"),
-        "T_t": deterministic(s["taxes"], description="impostos (6.1)"),
-        "pi_CB": deterministic(s["pi_CB"], description="lucros do banco central (7.1)"),
-        "yg_t": deterministic(s["taxes"] + s["pi_CB"], description="receita (6.3)"),
-        "W_gt": deterministic(s["gov_wages"], description="salários do governo (6.6)"),
-        "U_t": deterministic(par["u_w"] * n_households, description="desempregados"),
-        "UD_t": deterministic(s["dole_total"], description="seguro-desemprego (6.7)"),
-        "G_t": deterministic(s["taxes"] + s["pi_CB"], description="despesa (6.9)"),
-        "Gb_t": deterministic(0.0, description="saldo orçamentário (6.10)"),
-        "B_t": deterministic(s["B"], description="estoque de títulos (6.8)"),
-        "delta_B_t": deterministic(0.0, description="variação dos títulos (6.11)"),
-        "Ndc_t": deterministic(labor, description="demanda de trabalho g*N (6.4)"),
-        "N_gt": deterministic(labor / targets.labor_capacity, description="funcionários públicos"),
-        "labor_qnt": deterministic(labor, description="trabalho contratado"),
+        "account": deterministic(0.0, description="government account at the central bank"),
+        "T_t": deterministic(s["taxes"], description="taxes (6.1)"),
+        "pi_CB": deterministic(s["pi_CB"], description="central bank profits (7.1)"),
+        "yg_t": deterministic(s["taxes"] + s["pi_CB"], description="revenue (6.3)"),
+        "W_gt": deterministic(s["gov_wages"], description="government wages (6.6)"),
+        "U_t": deterministic(par["u_w"] * n_households, description="unemployed"),
+        "UD_t": deterministic(s["dole_total"], description="unemployment benefits (6.7)"),
+        "G_t": deterministic(s["taxes"] + s["pi_CB"], description="expenditure (6.9)"),
+        "Gb_t": deterministic(0.0, description="budget balance (6.10)"),
+        "B_t": deterministic(s["B"], description="stock of bonds (6.8)"),
+        "delta_B_t": deterministic(0.0, description="change in bonds (6.11)"),
+        "Ndc_t": deterministic(labor, description="labor demand g*N (6.4)"),
+        "N_gt": deterministic(labor / targets.labor_capacity, description="public servants"),
+        "labor_qnt": deterministic(labor, description="hired labor"),
     }
 
 
 def central_bank_init(s):
     return {
-        "B_CB_t": deterministic(s["B_CB"], description="títulos do governo no banco central"),
-        "CA_t": deterministic(0.0, description="adiantamentos aos bancos"),
-        "R_t": deterministic(s["B_CB"], description="reservas dos bancos"),
-        "gov_account": deterministic(0.0, description="conta do governo"),
-        "pi_CB": deterministic(s["pi_CB"], description="lucros (7.1)"),
+        "B_CB_t": deterministic(s["B_CB"], description="government bonds at the central bank"),
+        "CA_t": deterministic(0.0, description="cash advances to the banks"),
+        "R_t": deterministic(s["B_CB"], description="bank reserves"),
+        "gov_account": deterministic(0.0, description="government account"),
+        "pi_CB": deterministic(s["pi_CB"], description="profits (7.1)"),
     }
 
 
 def credit_market_init(s, par):
     return {
-        "avg_il": deterministic(par["i_l"], description="taxa média dos empréstimos (4.3)"),
-        "avg_id": deterministic(par["i_d"], description="taxa média dos depósitos"),
-        "loans": deterministic(s["loans"], description="empréstimos (total)"),
-        "deposits": deterministic(s["deposits"], description="depósitos (total)"),
-        "reserves": deterministic(s["B_CB"], description="reservas (total)"),
-        "bonds_banks": deterministic(s["B"] - s["B_CB"], description="títulos dos bancos"),
-        "bonds_cb": deterministic(s["B_CB"], description="títulos do banco central"),
-        "net_worth_banks": deterministic(s["bank_nw"] * len_banks(s), description="patrimônio dos bancos (total)"),
-        "cash_advances": deterministic(0.0, description="adiantamentos do banco central"),
-        "sfc_gap": deterministic(0.0, description="erro de consistência estoque-fluxo (deve ser 0)"),
+        "avg_il": deterministic(par["i_l"], description="average interest rate on loans (4.3)"),
+        "avg_id": deterministic(par["i_d"], description="average interest rate on deposits"),
+        "loans": deterministic(s["loans"], description="loans (total)"),
+        "deposits": deterministic(s["deposits"], description="deposits (total)"),
+        "reserves": deterministic(s["B_CB"], description="reserves (total)"),
+        "bonds_banks": deterministic(s["B"] - s["B_CB"], description="bonds held by the banks"),
+        "bonds_cb": deterministic(s["B_CB"], description="bonds held by the central bank"),
+        "net_worth_banks": deterministic(s["bank_nw"] * len_banks(s), description="net worth of the banks (total)"),
+        "cash_advances": deterministic(0.0, description="cash advances from the central bank"),
+        "sfc_gap": deterministic(0.0, description="stock-flow consistency error (must be 0)"),
     }
 
 
@@ -580,11 +580,11 @@ def market_init(s, n_households, n_firms, u_w, labor=False, capital=False):
     stats = {
         "intensity_of_choice": deterministic(0.0, observed=False),
         "market_type": deterministic("random", observed=False),
-        "market_demand": deterministic(0.0, description="quantidade demandada no período"),
-        "market_supply": deterministic(0.0, description="quantidade ofertada no período"),
-        "traded_qnt": deterministic(0.0, description="quantidade negociada no período"),
-        "traded_value": deterministic(0.0, description="valor negociado no período"),
-        "avg_price": deterministic(0.0, description="preço médio dos negócios do período"),
+        "market_demand": deterministic(0.0, description="quantity demanded in the period"),
+        "market_supply": deterministic(0.0, description="quantity supplied in the period"),
+        "traded_qnt": deterministic(0.0, description="quantity traded in the period"),
+        "traded_value": deterministic(0.0, description="value traded in the period"),
+        "avg_price": deterministic(0.0, description="average price of the trades in the period"),
     }
     if capital:
         stats["market_demand"]["var_value"] = round(s["i"] * n_firms, 6)
@@ -595,11 +595,11 @@ def market_init(s, n_households, n_firms, u_w, labor=False, capital=False):
         stats["avg_price"]["var_value"] = round(s["pK"], 6)
     elif labor:
         stats["employment"] = deterministic(s["N"] * n_firms + s["kg_labor"] + s["gov_labor"],
-                                            description="trabalho contratado (total)")
-        stats["unemployment_rate"] = deterministic(u_w, description="proporção de famílias sem contrato")
-        stats["avg_wage"] = deterministic(s["WB"] / s["N"], description="salário médio dos contratos")
+                                            description="hired labor (total)")
+        stats["unemployment_rate"] = deterministic(u_w, description="share of households without a contract")
+        stats["avg_wage"] = deterministic(s["WB"] / s["N"], description="average wage of the contracts")
     else:
-        stats["dividends"] = deterministic(s["dividends"], description="dividendos distribuídos às famílias")
+        stats["dividends"] = deterministic(s["dividends"], description="dividends paid to the households")
     return stats
 
 
