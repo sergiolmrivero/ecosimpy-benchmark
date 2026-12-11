@@ -13,7 +13,12 @@ def activate_virtualenv():
             exec(f.read(), {"__file__": activate_script})
 
 
-def run_simulation(config_json_file="config.json"):
+def run_simulation(config_json_file="config.json", parallel_runs=None, seed=None):
+    """Runs the simulation. The runs of each scenario are executed in
+    parallel_runs processes (1: serial), with the same observation files as
+    the serial execution with the same seed. parallel_runs and seed None:
+    the "parallel_runs" and "seed" of the simulation_parameters in
+    models/model.json. Without a seed, EcoSimpy draws one and prints it."""
     import EcoSimpy
 
     print("Current directory:", os.getcwd())
@@ -22,9 +27,9 @@ def run_simulation(config_json_file="config.json"):
         app_dir,
         config_json_file,
         clean_run=True,
+        seed=seed,
     )
-    benchmark_sim.initialize_simulation()
-    benchmark_sim.execute_simulation()
+    benchmark_sim.execute_simulation(parallel_runs=parallel_runs)
     return benchmark_sim
 
 

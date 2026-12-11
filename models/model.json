@@ -1,7 +1,10 @@
 {
   "simulation_name": "macro_model",
   "model_name": "macro_model",
-  "simulation_parameters": {},
+  "simulation_parameters": {
+    "parallel_runs": 3,
+    "seed": 42
+  },
   "schedule": {
     "MyMxSchd": {
       "schedule_type": "MixedSchedule"
