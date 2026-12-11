@@ -90,6 +90,9 @@ class Government(EconomicAgent):
         self.get_a_space(self.credit_mkt_name).initial_allocation()
         self.open_period()
 
+        # balance accumulated since the last step (taxes and CB profits),
+        # before the bonds are repaid; at the end of the step it is always 0
+        self.account = self.account_balance()
         self.B_t_1 = self.total_bonds()
         self.repay_bonds()
         self.receive_central_bank_profits()
@@ -236,7 +239,6 @@ class Government(EconomicAgent):
 
     def update_observed_vars(self):
         self.B_t = self.total_bonds()
-        self.account = self.account_balance()
         self.N_gt = self.bookkeeper.workforce_size()
         self.labor_qnt = self.bookkeeper.employed_labor()
 
@@ -315,4 +317,4 @@ class CentralBank(EconomicAgent):
         self.CA_t = sum(self.cash_advances.values())
         self.R_t = sum(bank.reserves() for bank in space.banks)
         government = self.government()
-        self.gov_account = government.account_balance() if government else 0.0
+        self.gov_account = government.account if government else 0.0
