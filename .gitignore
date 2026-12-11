@@ -146,10 +146,19 @@ cython_debug/
 *.csv
 *.html
 *.png
+*.txt
+*.jpg
+*.jpeg
+*.gif
+*.tif
+*.tiff
+*.pdf
 # javascript from the results file 
 *.css
 *.js 
 *.woff
+*.parquet
 
 
 /.quarto/
+/.papers/
