@@ -207,12 +207,21 @@ class CalibrationTargets:
 
 
 def lognormal(mean, cv):
-    """var_dist of a lognormal with the given mean and coefficient of variation"""
+    """var_dist of a lognormal with the given mean and coefficient of variation,
+    in the format of EcoSimpy's probDistributions (mean and sigma of the
+    underlying normal)"""
     if cv <= 0 or mean <= 0:
         return None
     sigma = math.sqrt(math.log(1 + cv ** 2))
     mu = math.log(mean) - sigma ** 2 / 2
-    return f"np.random.lognormal({mu:.6f}, {sigma:.6f})"
+    return {"distribution": "lognormal",
+            "parameters": {"mean": round(mu, 6), "sigma": round(sigma, 6)}}
+
+
+def bernoulli(p):
+    """var_dist of a Bernoulli (True with probability p), in the format of
+    EcoSimpy's probDistributions"""
+    return {"distribution": "bernoulli", "parameters": {"p": p}}
 
 
 def stochastic(mean, cv, observed=True, description=None):
@@ -407,7 +416,7 @@ def household_init(s, par, targets):
     return {
         "unemployed": {
             "var_type": "stochastic",
-            "var_dist": f"bool(np.random.random() < {par['u_w']})",
+            "var_dist": bernoulli(par["u_w"]),
             "observed": True,
             "description": "situação inicial; desempregado = sem contrato de trabalho"},
         "labor_capacity": deterministic(targets.labor_capacity, observed=False),

@@ -774,7 +774,12 @@
         "Household": {
           "unemployed": {
             "var_type": "stochastic",
-            "var_dist": "bool(np.random.random() < 0.08)",
+            "var_dist": {
+              "distribution": "bernoulli",
+              "parameters": {
+                "p": 0.08
+              }
+            },
             "observed": true,
             "description": "situação inicial; desempregado = sem contrato de trabalho"
           },
@@ -797,12 +802,24 @@
           },
           "wd_ht": {
             "var_type": "stochastic",
-            "var_dist": "np.random.lognormal(1.608189, 0.049969)",
+            "var_dist": {
+              "distribution": "lognormal",
+              "parameters": {
+                "mean": 1.608189,
+                "sigma": 0.049969
+              }
+            },
             "observed": true
           },
           "wd_ht_1": {
             "var_type": "stochastic",
-            "var_dist": "np.random.lognormal(1.608189, 0.049969)",
+            "var_dist": {
+              "distribution": "lognormal",
+              "parameters": {
+                "mean": 1.608189,
+                "sigma": 0.049969
+              }
+            },
             "observed": true
           },
           "u_ht_n": {
@@ -812,17 +829,35 @@
           },
           "pe_ht": {
             "var_type": "stochastic",
-            "var_dist": "np.random.lognormal(0.028657, 0.049969)",
+            "var_dist": {
+              "distribution": "lognormal",
+              "parameters": {
+                "mean": 0.028657,
+                "sigma": 0.049969
+              }
+            },
             "observed": true
           },
           "pe_ht_1": {
             "var_type": "stochastic",
-            "var_dist": "np.random.lognormal(0.028657, 0.049969)",
+            "var_dist": {
+              "distribution": "lognormal",
+              "parameters": {
+                "mean": 0.028657,
+                "sigma": 0.049969
+              }
+            },
             "observed": true
           },
           "cash": {
             "var_type": "stochastic",
-            "var_dist": "np.random.lognormal(2.303148, 0.049969)",
+            "var_dist": {
+              "distribution": "lognormal",
+              "parameters": {
+                "mean": 2.303148,
+                "sigma": 0.049969
+              }
+            },
             "observed": true
           },
           "shares": {
@@ -883,32 +918,68 @@
         "CGFirm": {
           "Se_ct": {
             "var_type": "stochastic",
-            "var_dist": "np.random.lognormal(5.767073, 0.049969)",
+            "var_dist": {
+              "distribution": "lognormal",
+              "parameters": {
+                "mean": 5.767073,
+                "sigma": 0.049969
+              }
+            },
             "observed": true
           },
           "kc_t": {
             "var_type": "stochastic",
-            "var_dist": "np.random.lognormal(5.990216, 0.049969)",
+            "var_dist": {
+              "distribution": "lognormal",
+              "parameters": {
+                "mean": 5.990216,
+                "sigma": 0.049969
+              }
+            },
             "observed": true
           },
           "pk_ct": {
             "var_type": "stochastic",
-            "var_dist": "np.random.lognormal(0.987363, 0.049969)",
+            "var_dist": {
+              "distribution": "lognormal",
+              "parameters": {
+                "mean": 0.987363,
+                "sigma": 0.049969
+              }
+            },
             "observed": true
           },
           "W_ct": {
             "var_type": "stochastic",
-            "var_dist": "np.random.lognormal(1.608189, 0.049969)",
+            "var_dist": {
+              "distribution": "lognormal",
+              "parameters": {
+                "mean": 1.608189,
+                "sigma": 0.049969
+              }
+            },
             "observed": true
           },
           "mu_ct": {
             "var_type": "stochastic",
-            "var_dist": "np.random.lognormal(-1.144261, 0.049969)",
+            "var_dist": {
+              "distribution": "lognormal",
+              "parameters": {
+                "mean": -1.144261,
+                "sigma": 0.049969
+              }
+            },
             "observed": true
           },
           "cash": {
             "var_type": "stochastic",
-            "var_dist": "np.random.lognormal(6.361287, 0.049969)",
+            "var_dist": {
+              "distribution": "lognormal",
+              "parameters": {
+                "mean": 6.361287,
+                "sigma": 0.049969
+              }
+            },
             "observed": true
           },
           "ud_ct": {
@@ -1065,22 +1136,46 @@
         "KGFirm": {
           "Se_kt": {
             "var_type": "stochastic",
-            "var_dist": "np.random.lognormal(4.603922, 0.049969)",
+            "var_dist": {
+              "distribution": "lognormal",
+              "parameters": {
+                "mean": 4.603922,
+                "sigma": 0.049969
+              }
+            },
             "observed": true
           },
           "W_kt": {
             "var_type": "stochastic",
-            "var_dist": "np.random.lognormal(1.608189, 0.049969)",
+            "var_dist": {
+              "distribution": "lognormal",
+              "parameters": {
+                "mean": 1.608189,
+                "sigma": 0.049969
+              }
+            },
             "observed": true
           },
           "mu_kt": {
             "var_type": "stochastic",
-            "var_dist": "np.random.lognormal(-2.591516, 0.049969)",
+            "var_dist": {
+              "distribution": "lognormal",
+              "parameters": {
+                "mean": -2.591516,
+                "sigma": 0.049969
+              }
+            },
             "observed": true
           },
           "cash": {
             "var_type": "stochastic",
-            "var_dist": "np.random.lognormal(6.250174, 0.049969)",
+            "var_dist": {
+              "distribution": "lognormal",
+              "parameters": {
+                "mean": 6.250174,
+                "sigma": 0.049969
+              }
+            },
             "observed": true
           },
           "desired_output": {
@@ -1189,7 +1284,13 @@
         "Bank": {
           "NW_bt": {
             "var_type": "stochastic",
-            "var_dist": "np.random.lognormal(7.237239, 0.049969)",
+            "var_dist": {
+              "distribution": "lognormal",
+              "parameters": {
+                "mean": 7.237239,
+                "sigma": 0.049969
+              }
+            },
             "observed": true,
             "description": "patrimônio líquido (L + B + R - D - CA)"
           },
