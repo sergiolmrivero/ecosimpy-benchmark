@@ -208,7 +208,8 @@ def _accounting_scheme():
     """Accounting scheme (spaces/accounting_scheme.py), read without importing
     the spaces package (that imports EcoSimpy)"""
     import importlib.util
-    path = Path(__file__).resolve().parent / "spaces" / "accounting_scheme.py"
+    # This module is in utils/; spaces/ is in the parent directory
+    path = Path(__file__).resolve().parent.parent / "spaces" / "accounting_scheme.py"
     spec = importlib.util.spec_from_file_location("_accounting_scheme", path)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)

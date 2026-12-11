@@ -81,8 +81,8 @@ deterministic. The variables calculated by the model in each step start with
 the stationary value and have a "description".
 
 Usage:
-    python calibration.py                  # updates scenarios/scenarios.json
-    python calibration.py --cv 0.1         # more heterogeneity
+    python calibration/calibration.py       # updates scenarios/scenarios.json
+    python calibration/calibration.py --cv 0.1  # more heterogeneity
 """
 
 import argparse
@@ -91,7 +91,8 @@ import math
 from dataclasses import dataclass
 from pathlib import Path
 
-APP_DIR = Path(__file__).resolve().parent
+# This module is in calibration/; the model files are in the parent directory
+APP_DIR = Path(__file__).resolve().parent.parent
 MODEL_FILE = APP_DIR / "models" / "model.json"
 SCENARIOS_FILE = APP_DIR / "scenarios" / "scenarios.json"
 

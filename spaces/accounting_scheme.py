@@ -2,8 +2,8 @@
 """Accounting scheme of the aggregate balance sheet and transaction flow
 matrix (Caiani et al., 2016, Appendix B, Tables 1 and 2).
 
-This module has no dependencies, so that calibration.py and
-benchmark_utils.py can read it without importing EcoSimpy.
+This module has no dependencies, so that calibration/calibration.py and
+utils/benchmark_utils.py can read it without importing EcoSimpy.
 
 The observed variables of the National_Accounts space are
 

@@ -1,8 +1,8 @@
 import os
 from pathlib import Path
 
-from benchmark_utils import (configure_environment, load_market_series, load_means,
-                             plot_grid, process_outputs)
+from utils.benchmark_utils import (configure_environment, load_market_series, load_means,
+                                   plot_grid, process_outputs)
 
 
 def activate_virtualenv():

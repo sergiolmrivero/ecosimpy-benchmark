@@ -524,7 +524,7 @@ class CGFirm(Firm):
         """
         # Calibration: the initial values come from scenarios.json
         # (agents_init: Se_ct, kc_t, pk_ct, W_ct, mu_ct, cash), generated
-        # by calibration.py for a stationary state. The other initial values
+        # by calibration/calibration.py for a stationary state. The other initial values
         # follow from them: utilization, labor demand, unit cost and price;
         # inventories are the desired share (nu) of expected sales;
         # production and sales equal expected sales.

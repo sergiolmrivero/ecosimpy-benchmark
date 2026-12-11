@@ -102,10 +102,10 @@ runs the simulation, processes the outputs and plots the means.
 **Calibration only**:
 
 ```bash
-python calibration.py                  # updates scenarios/scenarios.json
-python calibration.py --cv 0.1         # more heterogeneity in the initial values
-python calibration.py --balance-budget # g calibrated for a balanced budget
-python calibration.py --keep-scenario  # keep the scenario parameters (not Table 3)
+python calibration/calibration.py                  # updates scenarios/scenarios.json
+python calibration/calibration.py --cv 0.1         # more heterogeneity in the initial values
+python calibration/calibration.py --balance-budget # g calibrated for a balanced budget
+python calibration/calibration.py --keep-scenario  # keep the scenario parameters (not Table 3)
 ```
 
 > The simulation is created with `clean_run=True`, which clears the `runs/`
@@ -141,7 +141,7 @@ Agents act in random order in each period (`MixedSchedule`); the spaces update
 after the agents. Flows are recorded by period, so the accounts do not depend
 on the order of the agents.
 
-### Calibration (`calibration.py`)
+### Calibration (`calibration/calibration.py`)
 
 The initial values of all variables (`agents_init` and `spaces_init` in
 `scenarios/scenarios.json`) are computed for a stationary state of the model:
@@ -171,9 +171,9 @@ values written by the calibration.
 | Location | Content |
 |---|---|
 | `runs/*.parquet` | One file per observer (agent type or space): one row per agent, scenario, run and period. |
-| `results/*.csv` | Means across agents by scenario, run and period (`benchmark_utils.process_outputs`). |
+| `results/*.csv` | Means across agents by scenario, run and period (`utils.benchmark_utils.process_outputs`). |
 
-`benchmark_utils.py` reads the outputs (`process_outputs`, `load_means`,
+`utils/benchmark_utils.py` reads the outputs (`process_outputs`, `load_means`,
 `load_market_series`), plots them (`plot_grid`) and builds the accounting
 tables (`accounting_tables`, `balance_sheet_table`, `transaction_flow_table`).
 
@@ -185,8 +185,8 @@ benchmark/
 ├── spaces/              markets and national accounts
 ├── models/model.json    agents, spaces and schedule
 ├── scenarios/           scenarios and initial values
-├── calibration.py       stationary state and initial values
-├── benchmark_utils.py   outputs, plots and accounting tables
+├── calibration/         calibration.py: stationary state and initial values
+├── utils/               benchmark_utils.py: outputs, plots and accounting tables
 ├── benchmark.ipynb      simulation and analysis notebook
 ├── benchmark.py         simulation and analysis script
 ├── config.json          paths of the application
