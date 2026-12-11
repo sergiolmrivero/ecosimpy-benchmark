@@ -60,7 +60,23 @@ class EconomicAgent(DiscreteEventAgent):
     def new_run(self):
         """A new run starts: EcoSimpy resets the scenario variables of the
         agents, not the agent objects, so the internal state is reset here
-        (subclasses extend it). The spaces of the agent are reset too."""
+        (subclasses extend it). The spaces of the agent are reset too.
+
+        The attributes created in the steps of the previous run (w_ht,
+        labor_contracted, Se_ct_1, inv_ct_1, ...) are removed: the model
+        tests some of them with hasattr/getattr, so a run would depend on
+        the runs before it (and differ from the same run executed alone,
+        e.g. with EcoSimpy's parallel_runs). The attributes are those of the
+        first new_run (the start of the scenario); the scenario variables
+        are created again by EcoSimpy right after this method."""
+        start_attrs = self.__dict__.get("_start_attrs")
+        if start_attrs is None:
+            self._start_attrs = set(vars(self)) | {"_start_attrs"}
+        else:
+            for name in [name for name in vars(self) if name not in start_attrs]:
+                delattr(self, name)
+        self.has_offer = False
+        self.demand_satisfied = False
         self.flows = {}
         for space in self.spaces.values():
             if hasattr(space, "new_run"):

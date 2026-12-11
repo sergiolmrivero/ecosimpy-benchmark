@@ -5,6 +5,7 @@
       "scenario_parameters": {
         "no_of_runs": 3,
         "reset_each_run": true,
+        "reset_spaces_each_run": true,
         "step_unit": "step",
         "step_interval": 1,
         "no_of_steps": 60

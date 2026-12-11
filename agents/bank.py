@@ -70,7 +70,10 @@ class Bank(EconomicAgent):
 
     def new_run_state(self):
         self.first = True
-        self.clients = set()
+        # a dict keeps the insertion order: a set of agents iterates in
+        # id() order, which changes the float sums over the clients
+        # (deposits, interest) and makes runs with the same seed differ
+        self.clients = {}
         self.loans = []
         self.L_bt = 0.0
         self.B_bt = 0.0
@@ -125,11 +128,11 @@ class Bank(EconomicAgent):
         return deposits + self.CA_bt + self.NW - self.L_bt - self.B_bt
 
     def add_client(self, client):
-        self.clients.add(client)
+        self.clients[client] = None
         client.deposit_bank = self
 
     def remove_client(self, client):
-        self.clients.discard(client)
+        self.clients.pop(client, None)
 
     #################################
     ### Interest rates (4.2-4.6)
