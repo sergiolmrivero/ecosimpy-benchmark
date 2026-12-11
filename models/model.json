@@ -2,12 +2,16 @@
   "simulation_name": "macro_model",
   "model_name": "macro_model",
   "simulation_parameters": {
-    "parallel_runs": 3,
+    "parallel_runs": 10,
     "seed": 42
   },
   "schedule": {
-    "MyMxSchd": {
-      "schedule_type": "MixedSchedule"
+    "MyEvSchd": {
+      "schedule_type": "EventSchedule",
+      "ticks": true,
+      "sampling": true,
+      "tie_break": "fifo",
+      "execution": "serial"
     }
   },
   "spaces": {

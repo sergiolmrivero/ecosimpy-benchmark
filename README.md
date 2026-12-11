@@ -137,8 +137,10 @@ contracts are kept by the bookkeepers in `agents/bookkeeper.py`.
 | Credit_Market | `CreditMarket` | Initial allocation of deposits, loans and bonds; statistics of banks and the stock-flow consistency gap (`sfc_gap`, should be 0). |
 | National_Accounts | `NationalAccounts` | Ledger of all transactions; aggregate balance sheet and transaction flow matrix of each period (`spaces/accounts.py`, `spaces/accounting_scheme.py`). |
 
-Agents act in random order in each period (`MixedSchedule`); the spaces update
-after the agents. Flows are recorded by period, so the accounts do not depend
+The model runs on an `EventSchedule` (discrete-event scheduler) with step
+ticks: in each period the agents act in random order (agents tick) and then the
+spaces update (spaces tick), as with `MixedSchedule`. The observers also record
+the simulation time (`sim_time` column). Flows are recorded by period, so the accounts do not depend
 on the order of the agents.
 
 ### Calibration (`calibration/calibration.py`)

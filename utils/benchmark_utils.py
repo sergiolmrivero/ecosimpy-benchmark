@@ -9,7 +9,7 @@ from scipy import stats
 
 KEYS = ["scenario", "run", "step"]
 META_COLS = {"simulation", "observer", "scenario", "run", "step", "time",
-             "agent_name", "agent_role", "space_name"}
+             "sim_time", "agent_name", "agent_role", "space_name"}
 AGENT_TYPES = ["Household", "CGFirm", "KGFirm", "Bank", "Government", "CentralBank"]
 SPACE_NAMES = ["CG_Market", "KG_Market", "Labor_Market", "Credit_Market"]
 MEANS_FILES = {"Household": "household_means.csv", "CGFirm": "cg_means.csv", "KGFirm": "kg_means.csv",
