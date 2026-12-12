@@ -26,7 +26,7 @@ names and the structure of the tables are in accounting_scheme.py.
 
 from collections import defaultdict
 
-from EcoSimpy import Space
+from ABMEcoSim import Space
 
 from .accounting_scheme import (BS_ROWS, TFM_ROWS, AGENT_SECTOR, CURRENT_ACCOUNT,
                                 CAPITAL_ACCOUNT, bs_var, tfm_var)

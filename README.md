@@ -1,7 +1,7 @@
-# Benchmark AB-SFC macroeconomic model (EcoSimpy)
+# Benchmark AB-SFC macroeconomic model (ABMEcoSim)
 
 ![Python](https://img.shields.io/badge/python-3.15-3776AB?logo=python&logoColor=white)
-[![EcoSimpy](https://img.shields.io/badge/EcoSimpy-0.1.1-2E7D32)](https://pypi.org/project/EcoSimpy/)
+[![ABMEcoSim](https://img.shields.io/badge/ABMEcoSim-0.1.1-2E7D32)](https://pypi.org/project/ABMEcoSim/)
 ![pandas](https://img.shields.io/badge/pandas-3.1.1-150458?logo=pandas&logoColor=white)
 ![NumPy](https://img.shields.io/badge/numpy-2.5.5-013243?logo=numpy&logoColor=white)
 ![SciPy](https://img.shields.io/badge/scipy-1.18.1-8CAAE6?logo=scipy&logoColor=white)
@@ -11,7 +11,7 @@
 ![License](https://img.shields.io/badge/license-GPL--3.0-blue)
 
 An agent-based stock-flow consistent (AB-SFC) macroeconomic model built with
-[EcoSimpy](https://pypi.org/project/EcoSimpy/), the agent-based simulation
+[ABMEcoSim](https://pypi.org/project/ABMEcoSim/), the agent-based simulation
 engine in Python where models are defined in JSON, agents and spaces in Python,
 and observations are written to parquet files.
 
@@ -46,31 +46,33 @@ flow matrices in the format of Caiani et al. (2016). The initial balance sheet
 
 | | Households | Cons. firms | Cap. firms | Banks | Govt. | Central bank | Total |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| Deposits | +80,126.1 | +57,846.6 | +10,391.9 | -148,364.6 | 0 | 0 | 0 |
-| Loans | 0 | -54,688.5 | -1,298.0 | +55,986.5 | 0 | 0 | 0 |
-| Cons. goods | 0 | +2,502.9 | 0 | 0 | 0 | 0 | +2,502.9 |
-| Cap. goods | 0 | +56,560.6 | +495.7 | 0 | 0 | 0 | +57,056.3 |
-| Bonds | 0 | 0 | 0 | +67,707.9 | -105,989.9 | +38,282.0 | 0 |
-| Reserves | 0 | 0 | 0 | +38,282.0 | 0 | -38,282.0 | 0 |
+| Deposits | +57,075.9 | +57,348.1 | +10,252.5 | -124,676.6 | 0 | 0 | 0 |
+| Loans | 0 | -53,203.9 | -1,564.8 | +54,768.6 | 0 | 0 | 0 |
+| Cons. goods | 0 | +2,490.5 | 0 | 0 | 0 | 0 | +2,490.5 |
+| Cap. goods | 0 | +53,158.5 | +498.1 | 0 | 0 | 0 | +53,656.6 |
+| Bonds | 0 | 0 | 0 | +49,202.7 | -81,372.5 | +32,169.8 | 0 |
+| Reserves | 0 | 0 | 0 | +32,169.8 | 0 | -32,169.8 | 0 |
 | Advances | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | Gov. account at CB | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| Net worth | +80,126.1 | +62,221.6 | +9,589.6 | +13,611.9 | -105,989.9 | 0 | +59,559.2 |
+| Net worth | +57,075.9 | +59,793.2 | +9,185.9 | +11,464.6 | -81,372.5 | 0 | +56,147.1 |
 
 Compare with Caiani et al. (2016, Table 1): loans of the consumption firms
-52,194.4, loans of the capital firms 1,298, household deposits 79,830, bank
-bonds 66,838.
+52,194.4, loans of the capital firms 1,298, capital 53,863.6, household
+deposits 79,830, bank net worth 9,626.4, bank bonds 66,838. The loans are not
+targets of the calibration: they follow from the firms' credit demand in the
+steady state with growth.
 
 ## Requirements and installation
 
 - Python 3.15
-- [EcoSimpy](https://pypi.org/project/EcoSimpy/) 0.1.1
+- [ABMEcoSim](https://pypi.org/project/ABMEcoSim/) 0.1.1
 - pandas, numpy, scipy, matplotlib, seaborn, pyarrow (versions in the badges)
 - Jupyter, to run the notebook
 
 ```bash
 python -m venv venv
 source venv/bin/activate
-pip install EcoSimpy
+pip install ABMEcoSim
 pip install pandas numpy scipy matplotlib seaborn pyarrow jupyter
 ```
 
@@ -83,7 +85,7 @@ installed.
 **Notebook** (recommended): open [benchmark.ipynb](benchmark.ipynb) and run all
 cells. It
 
-1. computes the stationary state of the calibration (set `RECALIBRATE = True`
+1. computes the steady state of the calibration (set `RECALIBRATE = True`
    to rewrite `scenarios/scenarios.json`);
 2. runs the simulation;
 3. reads the parquet files of the observers and saves the means across agents
@@ -104,7 +106,7 @@ runs the simulation, processes the outputs and plots the means.
 ```bash
 python calibration/calibration.py                  # updates scenarios/scenarios.json
 python calibration/calibration.py --cv 0.1         # more heterogeneity in the initial values
-python calibration/calibration.py --balance-budget # g calibrated for a balanced budget
+python calibration/calibration.py --fixed-g-share  # keep the share of public servants of Table 3
 python calibration/calibration.py --keep-scenario  # keep the scenario parameters (not Table 3)
 ```
 
@@ -146,21 +148,39 @@ on the order of the agents.
 ### Calibration (`calibration/calibration.py`)
 
 The initial values of all variables (`agents_init` and `spaces_init` in
-`scenarios/scenarios.json`) are computed for a stationary state of the model:
+`scenarios/scenarios.json`) are computed for a steady state of the model with
+nominal growth, as in Caiani et al. (2016): real variables are constant and
+nominal variables (wages, prices, deposits, loans, bonds) grow at
+gSS = 0.75% per period. gSS is the mean of the adjustment shocks,
+E|N(0, σ_FN)| = 0.0094·√(2/π), by which the reservation wages of the employed
+rise each period.
 
-- the parameters are those of Caiani et al. (2016, Appendix B, Table 3);
+- the parameters are those of Caiani et al. (2016, Appendix B, Table 3),
+  including gSS (`g_ss`);
 - the parameters the paper derives from its steady state ("SS-given") are
-  computed for the stationary state of this model: the target profit rate
-  r̄ and the banks' risk aversion ζ_c, ζ_k (probability of default of 1%,
-  Eqs. A.49–A.50);
-- firms start with loans, as in Table 1: each firm holds η − 1 loans of
-  different ages and takes a new loan each period equal to its principal
-  repayments, so the stock of loans is constant in the stationary state;
-- the heterogeneous variables are lognormal with mean equal to the stationary
-  value and coefficient of variation `cv`.
+  computed for the steady state of this model: the target profit rate r̄, the
+  banks' risk aversion ζ_c, ζ_k (probability of default of 1%,
+  Eqs. A.49–A.50) and the share g of public servants (the deficit finances
+  the growth of the bonds; 0.168, Table 3: 0.17);
+- the firms distribute a share ρ of their profits (Eqs. 2.21, 3.19): the
+  retained profits and the new loans finance the growth of the nominal
+  capital and deposits. Without growth there is no steady state with ρ < 1;
+- the loans of the firms follow from their credit demand (Eq. 2.28): each
+  firm holds η − 1 loans of different ages, taken at the nominal values of
+  past periods; the capital vintages were bought at past prices, and the
+  labor contracts keep the wage of their hiring (geometric ages, turnover υ);
+- the net worth of the banks grows with their retained profits;
+- the timing is that of the model: revenues are the sales of the last
+  period, the expectations (prices, wages, dividends, operating cash flow)
+  are values of the last period, and the households, who act in random
+  order, demand with the income already received in the period;
+- the heterogeneous variables are lognormal with mean equal to the steady
+  state value and coefficient of variation `cv`.
 
-Unlike the paper, the stationary state has no growth (Caiani et al. calibrate a
-steady state with nominal growth 0.75% per period).
+In the simulation the nominal wages and prices grow ~0.5% per period (the new
+contracts come from the unemployed, whose reservation wages fall), below gSS;
+the ratios between nominal stocks and flows stay close to the steady state
+over 60 periods.
 
 ### Scenarios
 
@@ -187,7 +207,7 @@ benchmark/
 ├── spaces/              markets and national accounts
 ├── models/model.json    agents, spaces and schedule
 ├── scenarios/           scenarios and initial values
-├── calibration/         calibration.py: stationary state and initial values
+├── calibration/         calibration.py: steady state and initial values
 ├── utils/               benchmark_utils.py: outputs, plots and accounting tables
 ├── benchmark.ipynb      simulation and analysis notebook
 ├── benchmark.py         simulation and analysis script

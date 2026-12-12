@@ -18,12 +18,12 @@ def run_simulation(config_json_file="config.json", parallel_runs=None, seed=None
     parallel_runs processes (1: serial), with the same observation files as
     the serial execution with the same seed. parallel_runs and seed None:
     the "parallel_runs" and "seed" of the simulation_parameters in
-    models/model.json. Without a seed, EcoSimpy draws one and prints it."""
-    import EcoSimpy
+    models/model.json. Without a seed, ABMEcoSim draws one and prints it."""
+    import ABMEcoSim
 
     print("Current directory:", os.getcwd())
     app_dir = os.getcwd()
-    benchmark_sim = EcoSimpy.Simulation(
+    benchmark_sim = ABMEcoSim.Simulation(
         app_dir,
         config_json_file,
         clean_run=True,

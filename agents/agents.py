@@ -1,7 +1,7 @@
 import math
 import random
 
-from EcoSimpy import DiscreteEventAgent
+from ABMEcoSim import DiscreteEventAgent
 from .bookkeeper import Bookkeeper
 
 
@@ -53,12 +53,12 @@ class EconomicAgent(DiscreteEventAgent):
         """Implemented by subclass"""
 
     def set_active_scenario(self, a_scenario):
-        """EcoSimpy calls it at the start of each run (and scenario)"""
+        """ABMEcoSim calls it at the start of each run (and scenario)"""
         super().set_active_scenario(a_scenario)
         self.new_run()
 
     def new_run(self):
-        """A new run starts: EcoSimpy resets the scenario variables of the
+        """A new run starts: ABMEcoSim resets the scenario variables of the
         agents, not the agent objects, so the internal state is reset here
         (subclasses extend it). The spaces of the agent are reset too.
 
@@ -66,9 +66,9 @@ class EconomicAgent(DiscreteEventAgent):
         labor_contracted, Se_ct_1, inv_ct_1, ...) are removed: the model
         tests some of them with hasattr/getattr, so a run would depend on
         the runs before it (and differ from the same run executed alone,
-        e.g. with EcoSimpy's parallel_runs). The attributes are those of the
+        e.g. with ABMEcoSim's parallel_runs). The attributes are those of the
         first new_run (the start of the scenario); the scenario variables
-        are created again by EcoSimpy right after this method."""
+        are created again by ABMEcoSim right after this method."""
         start_attrs = self.__dict__.get("_start_attrs")
         if start_attrs is None:
             self._start_attrs = set(vars(self)) | {"_start_attrs"}

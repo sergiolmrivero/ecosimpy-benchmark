@@ -34,7 +34,7 @@
           },
           "r_bar": {
             "var_type": "deterministic",
-            "var_value": 0.02648
+            "var_value": 0.024377
           },
           "u_bar": {
             "var_type": "deterministic",
@@ -106,7 +106,7 @@
           },
           "g_share": {
             "var_type": "deterministic",
-            "var_value": 0.17
+            "var_value": 0.168052
           },
           "i_b": {
             "var_type": "deterministic",
@@ -162,11 +162,15 @@
           },
           "zeta_c": {
             "var_type": "deterministic",
-            "var_value": -0.080194
+            "var_value": -0.799133
           },
           "zeta_k": {
             "var_type": "deterministic",
-            "var_value": 18.738233
+            "var_value": 4.485164
+          },
+          "g_ss": {
+            "var_type": "deterministic",
+            "var_value": 0.0075
           }
         }
       },
@@ -214,7 +218,7 @@
           },
           "dividends": {
             "var_type": "deterministic",
-            "var_value": 2325.58513,
+            "var_value": 2018.484187,
             "observed": true,
             "description": "dividends paid to the households"
           }
@@ -292,31 +296,31 @@
           },
           "market_demand": {
             "var_type": "deterministic",
-            "var_value": 2000.0,
+            "var_value": 2005.194951,
             "observed": true,
             "description": "quantity demanded in the period"
           },
           "market_supply": {
             "var_type": "deterministic",
-            "var_value": 2200.0,
+            "var_value": 2205.714446,
             "observed": true,
             "description": "quantity supplied in the period"
           },
           "traded_qnt": {
             "var_type": "deterministic",
-            "var_value": 2000.0,
+            "var_value": 2005.194951,
             "observed": true,
             "description": "quantity traded in the period"
           },
           "traded_value": {
             "var_type": "deterministic",
-            "var_value": 5375.0,
+            "var_value": 5348.845092,
             "observed": true,
             "description": "value traded in the period"
           },
           "avg_price": {
             "var_type": "deterministic",
-            "var_value": 2.6875,
+            "var_value": 2.667494,
             "observed": true,
             "description": "average price of the trades in the period"
           }
@@ -336,37 +340,37 @@
           },
           "loans": {
             "var_type": "deterministic",
-            "var_value": 55986.536414,
+            "var_value": 54768.632592,
             "observed": true,
             "description": "loans (total)"
           },
           "deposits": {
             "var_type": "deterministic",
-            "var_value": 148491.489747,
+            "var_value": 124658.852717,
             "observed": true,
             "description": "deposits (total)"
           },
           "reserves": {
             "var_type": "deterministic",
-            "var_value": 38314.715917,
+            "var_value": 32165.267765,
             "observed": true,
             "description": "reserves (total)"
           },
           "bonds_banks": {
             "var_type": "deterministic",
-            "var_value": 68110.11103,
+            "var_value": 49246.705183,
             "observed": true,
             "description": "bonds held by the banks"
           },
           "bonds_cb": {
             "var_type": "deterministic",
-            "var_value": 38314.715917,
+            "var_value": 32165.267765,
             "observed": true,
             "description": "bonds held by the central bank"
           },
           "net_worth_banks": {
             "var_type": "deterministic",
-            "var_value": 13919.873615,
+            "var_value": 11521.752823,
             "observed": true,
             "description": "net worth of the banks (total)"
           },
@@ -806,18 +810,19 @@
             "var_dist": {
               "distribution": "lognormal",
               "parameters": {
-                "mean": 1.608189,
+                "mean": 1.747951,
                 "sigma": 0.049969
               }
             },
-            "observed": true
+            "observed": true,
+            "description": "reservation wage; the contracts have the wages of their hiring (average: the target wage)"
           },
           "wd_ht_1": {
             "var_type": "stochastic",
             "var_dist": {
               "distribution": "lognormal",
               "parameters": {
-                "mean": 1.608189,
+                "mean": 1.740479,
                 "sigma": 0.049969
               }
             },
@@ -833,29 +838,31 @@
             "var_dist": {
               "distribution": "lognormal",
               "parameters": {
-                "mean": 0.028657,
+                "mean": -0.008374,
                 "sigma": 0.049969
               }
             },
-            "observed": true
+            "observed": true,
+            "description": "expected price (adaptive, below the price when prices grow)"
           },
           "pe_ht_1": {
             "var_type": "stochastic",
             "var_dist": {
               "distribution": "lognormal",
               "parameters": {
-                "mean": 0.028657,
+                "mean": 0.013713,
                 "sigma": 0.049969
               }
             },
-            "observed": true
+            "observed": true,
+            "description": "price paid in the last period"
           },
           "cash": {
             "var_type": "stochastic",
             "var_dist": {
               "distribution": "lognormal",
               "parameters": {
-                "mean": 2.303148,
+                "mean": 1.963519,
                 "sigma": 0.049969
               }
             },
@@ -869,49 +876,49 @@
           },
           "div_ht": {
             "var_type": "deterministic",
-            "var_value": 0.290698,
+            "var_value": 0.250432,
             "observed": true,
             "description": "dividends received in the previous period"
           },
           "int_ht": {
             "var_type": "deterministic",
-            "var_value": 0.025045,
+            "var_value": 0.0177,
             "observed": true,
             "description": "interest on deposits received in the previous period"
           },
           "dole_ht": {
             "var_type": "deterministic",
-            "var_value": 0.16,
+            "var_value": 0.158809,
             "observed": true,
-            "description": "unemployment benefit received in the previous period (mean in the stationary state)"
+            "description": "unemployment benefit received in the previous period (mean in the steady state)"
           },
           "income": {
             "var_type": "deterministic",
-            "var_value": 4.915743,
+            "var_value": 4.868133,
             "observed": true,
-            "description": "gross income (5.3); computed by the model in each period; the initial value is the stationary state value"
+            "description": "gross income (5.3); computed by the model in each period; the initial value is the steady state value"
           },
           "yd_ht": {
             "var_type": "deterministic",
-            "var_value": 4.19091,
+            "var_value": 4.150678,
             "observed": true,
-            "description": "disposable income (5.4); computed by the model in each period; the initial value is the stationary state value"
+            "description": "disposable income (5.4); computed by the model in each period; the initial value is the steady state value"
           },
           "T_ht": {
             "var_type": "deterministic",
-            "var_value": 0.884834,
+            "var_value": 0.876264,
             "observed": true,
-            "description": "taxes paid; computed by the model in each period; the initial value is the stationary state value"
+            "description": "taxes paid; computed by the model in each period; the initial value is the steady state value"
           },
           "demand_qnt": {
             "var_type": "deterministic",
-            "var_value": 4.0,
+            "var_value": 4.01039,
             "observed": true,
-            "description": "computed by the model in each period; the initial value is the stationary state value"
+            "description": "computed by the model in each period; the initial value is the steady state value"
           },
           "c_ht": {
             "var_type": "deterministic",
-            "var_value": 4.0,
+            "var_value": 4.01039,
             "observed": true,
             "description": "goods bought in the previous period"
           }
@@ -922,7 +929,7 @@
             "var_dist": {
               "distribution": "lognormal",
               "parameters": {
-                "mean": 5.767073,
+                "mean": 5.769667,
                 "sigma": 0.049969
               }
             },
@@ -933,7 +940,7 @@
             "var_dist": {
               "distribution": "lognormal",
               "parameters": {
-                "mean": 5.990216,
+                "mean": 5.99281,
                 "sigma": 0.049969
               }
             },
@@ -944,22 +951,24 @@
             "var_dist": {
               "distribution": "lognormal",
               "parameters": {
-                "mean": 0.987363,
+                "mean": 0.979891,
                 "sigma": 0.049969
               }
             },
-            "observed": true
+            "observed": true,
+            "description": "price of the capital goods of the period (the vintage of age a was bought at pk_ct / (1 + g_ss)^(a+1))"
           },
           "W_ct": {
             "var_type": "stochastic",
             "var_dist": {
               "distribution": "lognormal",
               "parameters": {
-                "mean": 1.608189,
+                "mean": 1.600717,
                 "sigma": 0.049969
               }
             },
-            "observed": true
+            "observed": true,
+            "description": "expected wage: the average wage of the last period"
           },
           "mu_ct": {
             "var_type": "stochastic",
@@ -977,7 +986,7 @@
             "var_dist": {
               "distribution": "lognormal",
               "parameters": {
-                "mean": 6.361287,
+                "mean": 6.349998,
                 "sigma": 0.049969
               }
             },
@@ -987,109 +996,109 @@
             "var_type": "deterministic",
             "var_value": 0.8,
             "observed": true,
-            "description": "computed by the model in each period; the initial value is the stationary state value"
+            "description": "computed by the model in each period; the initial value is the steady state value"
           },
           "desired_output": {
             "var_type": "deterministic",
-            "var_value": 320.0,
+            "var_value": 320.831192,
             "observed": true,
-            "description": "computed by the model in each period; the initial value is the stationary state value"
+            "description": "computed by the model in each period; the initial value is the steady state value"
           },
           "Ndc_t": {
             "var_type": "deterministic",
-            "var_value": 50.0,
+            "var_value": 50.129874,
             "observed": true,
-            "description": "computed by the model in each period; the initial value is the stationary state value"
+            "description": "computed by the model in each period; the initial value is the steady state value"
           },
           "N_ct": {
             "var_type": "deterministic",
-            "var_value": 50.0,
+            "var_value": 50.129874,
             "observed": true,
-            "description": "computed by the model in each period; the initial value is the stationary state value"
+            "description": "computed by the model in each period; the initial value is the steady state value"
           },
           "p_ct": {
             "var_type": "deterministic",
-            "var_value": 1.030357,
+            "var_value": 1.022687,
             "observed": true,
-            "description": "computed by the model in each period; the initial value is the stationary state value"
+            "description": "computed by the model in each period; the initial value is the steady state value"
           },
           "uc_ct": {
             "var_type": "deterministic",
-            "var_value": 0.78125,
+            "var_value": 0.775434,
             "observed": true,
-            "description": "computed by the model in each period; the initial value is the stationary state value"
+            "description": "computed by the model in each period; the initial value is the steady state value"
           },
           "Sq_ct": {
             "var_type": "deterministic",
-            "var_value": 320.0,
+            "var_value": 320.831192,
             "observed": true,
-            "description": "computed by the model in each period; the initial value is the stationary state value"
+            "description": "computed by the model in each period; the initial value is the steady state value"
           },
           "invq_ct": {
             "var_type": "deterministic",
-            "var_value": 32.0,
+            "var_value": 32.083119,
             "observed": true,
-            "description": "computed by the model in each period; the initial value is the stationary state value"
+            "description": "computed by the model in each period; the initial value is the steady state value"
           },
           "R_ct": {
             "var_type": "deterministic",
-            "var_value": 331.163536,
+            "var_value": 327.089695,
             "observed": true,
-            "description": "computed by the model in each period; the initial value is the stationary state value"
+            "description": "computed by the model in each period; the initial value is the steady state value"
           },
           "C_ct": {
             "var_type": "deterministic",
-            "var_value": 308.283392,
+            "var_value": 304.58025,
             "observed": true,
-            "description": "computed by the model in each period; the initial value is the stationary state value"
+            "description": "computed by the model in each period; the initial value is the steady state value"
           },
           "pi_ct": {
             "var_type": "deterministic",
-            "var_value": 22.880144,
+            "var_value": 22.509445,
             "observed": true,
-            "description": "computed by the model in each period; the initial value is the stationary state value"
+            "description": "computed by the model in each period; the initial value is the steady state value"
           },
           "r_ct": {
             "var_type": "deterministic",
-            "var_value": 0.02648,
+            "var_value": 0.024377,
             "observed": true,
-            "description": "computed by the model in each period; the initial value is the stationary state value"
+            "description": "computed by the model in each period; the initial value is the steady state value"
           },
           "g_ct": {
             "var_type": "deterministic",
             "var_value": 0.0,
             "observed": true,
-            "description": "computed by the model in each period; the initial value is the stationary state value"
+            "description": "computed by the model in each period; the initial value is the steady state value"
           },
           "div_ct": {
             "var_type": "deterministic",
-            "var_value": 18.761718,
+            "var_value": 16.488308,
             "observed": true,
-            "description": "computed by the model in each period; the initial value is the stationary state value"
+            "description": "dividends of the last period (expected dividends of the credit demand, 2.28); computed by the model in each period; the initial value is the steady state value"
           },
           "i_ct": {
             "var_type": "deterministic",
-            "var_value": 20.0,
+            "var_value": 20.05195,
             "observed": true,
             "description": "capital bought in the previous period (units)"
           },
           "I_ct": {
             "var_type": "deterministic",
-            "var_value": 53.75,
+            "var_value": 53.090274,
             "observed": true,
             "description": "investment of the previous period (value)"
           },
           "id_ct": {
             "var_type": "deterministic",
-            "var_value": 20.0,
+            "var_value": 20.05195,
             "observed": true,
-            "description": "real demand for capital (2.26); computed by the model in each period; the initial value is the stationary state value"
+            "description": "real demand for capital (2.26); computed by the model in each period; the initial value is the steady state value"
           },
           "Id_ct_e": {
             "var_type": "deterministic",
-            "var_value": 53.75,
+            "var_value": 53.090274,
             "observed": true,
-            "description": "nominal demand for capital (2.27); computed by the model in each period; the initial value is the stationary state value"
+            "description": "nominal demand for capital (2.27); computed by the model in each period; the initial value is the steady state value"
           },
           "age_kt": {
             "var_type": "deterministic",
@@ -1099,39 +1108,39 @@
           },
           "T_ct": {
             "var_type": "deterministic",
-            "var_value": 4.118426,
+            "var_value": 4.0517,
             "observed": true,
-            "description": "taxes on profits (2.20); computed by the model in each period; the initial value is the stationary state value"
+            "description": "taxes on profits (2.20); computed by the model in each period; the initial value is the steady state value"
           },
           "OCF_ct": {
             "var_type": "deterministic",
-            "var_value": 14.944837,
+            "var_value": 12.872845,
             "observed": true,
-            "description": "operating cash flow (2.23); computed by the model in each period; the initial value is the stationary state value"
+            "description": "operating cash flow of the last period (2.23); computed by the model in each period; the initial value is the steady state value"
           },
           "Id_ct": {
             "var_type": "deterministic",
-            "var_value": 1.449286,
+            "var_value": 1.422349,
             "observed": true,
-            "description": "interest on deposits (2.17); computed by the model in each period; the initial value is the stationary state value"
+            "description": "interest on deposits (2.17); computed by the model in each period; the initial value is the steady state value"
           },
           "LD_ct": {
             "var_type": "deterministic",
-            "var_value": 57.56688,
+            "var_value": 58.976908,
             "observed": true,
-            "description": "credit demand (2.28); computed by the model in each period; the initial value is the stationary state value"
+            "description": "credit demand (2.28); computed by the model in each period; the initial value is the steady state value"
           },
           "new_loans": {
             "var_type": "deterministic",
-            "var_value": 57.56688,
+            "var_value": 58.976908,
             "observed": true,
             "description": "loans obtained in the period"
           },
           "L_ct": {
             "var_type": "deterministic",
-            "var_value": 546.885364,
+            "var_value": 532.038616,
             "observed": true,
-            "description": "stock of loans (eta - 1 loans of the stationary state, granted by the credit market)"
+            "description": "stock of loans (eta - 1 loans of the steady state, granted by the credit market)"
           }
         },
         "KGFirm": {
@@ -1140,7 +1149,7 @@
             "var_dist": {
               "distribution": "lognormal",
               "parameters": {
-                "mean": 4.603922,
+                "mean": 4.606516,
                 "sigma": 0.049969
               }
             },
@@ -1151,11 +1160,12 @@
             "var_dist": {
               "distribution": "lognormal",
               "parameters": {
-                "mean": 1.608189,
+                "mean": 1.600717,
                 "sigma": 0.049969
               }
             },
-            "observed": true
+            "observed": true,
+            "description": "expected wage: the average wage of the last period"
           },
           "mu_kt": {
             "var_type": "stochastic",
@@ -1173,7 +1183,7 @@
             "var_dist": {
               "distribution": "lognormal",
               "parameters": {
-                "mean": 6.250174,
+                "mean": 6.24021,
                 "sigma": 0.049969
               }
             },
@@ -1181,105 +1191,105 @@
           },
           "desired_output": {
             "var_type": "deterministic",
-            "var_value": 100.0,
+            "var_value": 100.259748,
             "observed": true,
-            "description": "computed by the model in each period; the initial value is the stationary state value"
+            "description": "computed by the model in each period; the initial value is the steady state value"
           },
           "Ndc_t": {
             "var_type": "deterministic",
-            "var_value": 50.0,
+            "var_value": 50.129874,
             "observed": true,
-            "description": "labor demand (3.3); computed by the model in each period; the initial value is the stationary state value"
+            "description": "labor demand (3.3); computed by the model in each period; the initial value is the steady state value"
           },
           "N_kt": {
             "var_type": "deterministic",
-            "var_value": 50.0,
+            "var_value": 50.129874,
             "observed": true,
-            "description": "computed by the model in each period; the initial value is the stationary state value"
+            "description": "computed by the model in each period; the initial value is the steady state value"
           },
           "p_kt": {
             "var_type": "deterministic",
-            "var_value": 2.6875,
+            "var_value": 2.667494,
             "observed": true,
-            "description": "price of the capital good (3.9); computed by the model in each period; the initial value is the stationary state value"
+            "description": "price of the capital good (3.9); computed by the model in each period; the initial value is the steady state value"
           },
           "uc_kt": {
             "var_type": "deterministic",
-            "var_value": 2.5,
+            "var_value": 2.48139,
             "observed": true,
-            "description": "computed by the model in each period; the initial value is the stationary state value"
+            "description": "computed by the model in each period; the initial value is the steady state value"
           },
           "Sq_kt": {
             "var_type": "deterministic",
-            "var_value": 100.0,
+            "var_value": 100.259748,
             "observed": true,
-            "description": "computed by the model in each period; the initial value is the stationary state value"
+            "description": "computed by the model in each period; the initial value is the steady state value"
           },
           "invq_kt": {
             "var_type": "deterministic",
-            "var_value": 10.0,
+            "var_value": 10.025975,
             "observed": true,
-            "description": "computed by the model in each period; the initial value is the stationary state value"
+            "description": "computed by the model in each period; the initial value is the steady state value"
           },
           "R_kt": {
             "var_type": "deterministic",
-            "var_value": 270.046875,
+            "var_value": 266.725828,
             "observed": true,
-            "description": "revenues (3.13); computed by the model in each period; the initial value is the stationary state value"
+            "description": "revenues (3.13); computed by the model in each period; the initial value is the steady state value"
           },
           "C_kt": {
             "var_type": "deterministic",
-            "var_value": 250.537987,
+            "var_value": 251.301204,
             "observed": true,
-            "description": "costs (3.10); computed by the model in each period; the initial value is the stationary state value"
+            "description": "costs (3.10); computed by the model in each period; the initial value is the steady state value"
           },
           "pi_kt": {
             "var_type": "deterministic",
-            "var_value": 19.508888,
+            "var_value": 15.424624,
             "observed": true,
-            "description": "profits (3.17); computed by the model in each period; the initial value is the stationary state value"
+            "description": "profits (3.17); computed by the model in each period; the initial value is the steady state value"
           },
           "T_kt": {
             "var_type": "deterministic",
-            "var_value": 3.5116,
+            "var_value": 2.776432,
             "observed": true,
-            "description": "taxes (3.18); computed by the model in each period; the initial value is the stationary state value"
+            "description": "taxes (3.18); computed by the model in each period; the initial value is the steady state value"
           },
           "div_kt": {
             "var_type": "deterministic",
-            "var_value": 15.997288,
+            "var_value": 11.298633,
             "observed": true,
-            "description": "dividends (3.19); computed by the model in each period; the initial value is the stationary state value"
+            "description": "dividends of the last period (3.19); computed by the model in each period; the initial value is the steady state value"
           },
           "OCF_kt": {
             "var_type": "deterministic",
-            "var_value": 9.165709,
+            "var_value": 4.528213,
             "observed": true,
-            "description": "operating cash flow (3.21); computed by the model in each period; the initial value is the stationary state value"
+            "description": "operating cash flow of the last period (3.21); computed by the model in each period; the initial value is the steady state value"
           },
           "Id_kt": {
             "var_type": "deterministic",
-            "var_value": 1.296875,
+            "var_value": 1.274459,
             "observed": true,
-            "description": "interest on deposits (3.15); computed by the model in each period; the initial value is the stationary state value"
+            "description": "interest on deposits (3.15); computed by the model in each period; the initial value is the steady state value"
           },
           "LD_kt": {
             "var_type": "deterministic",
-            "var_value": 6.831579,
+            "var_value": 8.672806,
             "observed": true,
-            "description": "credit demand (3.22); computed by the model in each period; the initial value is the stationary state value"
+            "description": "credit demand (3.22); computed by the model in each period; the initial value is the steady state value"
           },
           "new_loans": {
             "var_type": "deterministic",
-            "var_value": 6.831579,
+            "var_value": 8.672806,
             "observed": true,
             "description": "loans obtained in the period"
           },
           "L_kt": {
             "var_type": "deterministic",
-            "var_value": 64.9,
+            "var_value": 78.238548,
             "observed": true,
-            "description": "stock of loans (eta - 1 loans of the stationary state, granted by the credit market)"
+            "description": "stock of loans (eta - 1 loans of the steady state, granted by the credit market)"
           }
         },
         "Bank": {
@@ -1288,7 +1298,7 @@
             "var_dist": {
               "distribution": "lognormal",
               "parameters": {
-                "mean": 7.237239,
+                "mean": 7.048159,
                 "sigma": 0.049969
               }
             },
@@ -1315,19 +1325,19 @@
           },
           "D_bt": {
             "var_type": "deterministic",
-            "var_value": 14849.148975,
+            "var_value": 12465.885272,
             "observed": true,
             "description": "deposits"
           },
           "R_bt": {
             "var_type": "deterministic",
-            "var_value": 3831.471592,
+            "var_value": 3216.526776,
             "observed": true,
             "description": "reserves at the central bank"
           },
           "B_bt": {
             "var_type": "deterministic",
-            "var_value": 6811.011103,
+            "var_value": 4924.670518,
             "observed": true,
             "description": "government bonds"
           },
@@ -1339,7 +1349,7 @@
           },
           "CR_bt": {
             "var_type": "deterministic",
-            "var_value": 0.248629,
+            "var_value": 0.210371,
             "observed": true,
             "description": "capital ratio NW/L (4.1)"
           },
@@ -1351,21 +1361,21 @@
           },
           "pi_bt": {
             "var_type": "deterministic",
-            "var_value": 26.314547,
+            "var_value": 26.345471,
             "observed": true,
-            "description": "computed by the model in each period; the initial value is the stationary state value"
+            "description": "computed by the model in each period; the initial value is the steady state value"
           },
           "T_bt": {
             "var_type": "deterministic",
-            "var_value": 4.736619,
+            "var_value": 4.742185,
             "observed": true,
-            "description": "computed by the model in each period; the initial value is the stationary state value"
+            "description": "computed by the model in each period; the initial value is the steady state value"
           },
           "div_bt": {
             "var_type": "deterministic",
-            "var_value": 12.946757,
+            "var_value": 12.961972,
             "observed": true,
-            "description": "computed by the model in each period; the initial value is the stationary state value"
+            "description": "computed by the model in each period; the initial value is the steady state value"
           },
           "n_clients": {
             "var_type": "deterministic",
@@ -1375,7 +1385,7 @@
           },
           "loans_granted": {
             "var_type": "deterministic",
-            "var_value": 589.331962,
+            "var_value": 607.114696,
             "observed": true,
             "description": "loans granted in the period"
           }
@@ -1389,25 +1399,25 @@
           },
           "T_t": {
             "var_type": "deterministic",
-            "var_value": 7608.111373,
+            "var_value": 7518.231535,
             "observed": true,
             "description": "taxes (6.1)"
           },
           "pi_CB": {
             "var_type": "deterministic",
-            "var_value": 95.78679,
+            "var_value": 79.81456,
             "observed": true,
             "description": "central bank profits (7.1)"
           },
           "yg_t": {
             "var_type": "deterministic",
-            "var_value": 7703.898163,
+            "var_value": 7598.046095,
             "observed": true,
             "description": "revenue (6.3)"
           },
           "W_gt": {
             "var_type": "deterministic",
-            "var_value": 6800.0,
+            "var_value": 6722.075738,
             "observed": true,
             "description": "government wages (6.6)"
           },
@@ -1425,43 +1435,43 @@
           },
           "G_t": {
             "var_type": "deterministic",
-            "var_value": 7703.898163,
+            "var_value": 7598.046095,
             "observed": true,
             "description": "expenditure (6.9)"
           },
           "Gb_t": {
             "var_type": "deterministic",
-            "var_value": 0.0,
+            "var_value": -606.044464,
             "observed": true,
             "description": "budget balance (6.10)"
           },
           "B_t": {
             "var_type": "deterministic",
-            "var_value": 106424.826948,
+            "var_value": 81411.972948,
             "observed": true,
             "description": "stock of bonds (6.8)"
           },
           "delta_B_t": {
             "var_type": "deterministic",
-            "var_value": 0.0,
+            "var_value": 606.044464,
             "observed": true,
             "description": "change in bonds (6.11)"
           },
           "Ndc_t": {
             "var_type": "deterministic",
-            "var_value": 1360.0,
+            "var_value": 1344.415148,
             "observed": true,
             "description": "labor demand g*N (6.4)"
           },
           "N_gt": {
             "var_type": "deterministic",
-            "var_value": 1360.0,
+            "var_value": 1344.415148,
             "observed": true,
             "description": "public servants"
           },
           "labor_qnt": {
             "var_type": "deterministic",
-            "var_value": 1360.0,
+            "var_value": 1344.415148,
             "observed": true,
             "description": "hired labor"
           }
@@ -1469,7 +1479,7 @@
         "CentralBank": {
           "B_CB_t": {
             "var_type": "deterministic",
-            "var_value": 38314.715917,
+            "var_value": 32165.267765,
             "observed": true,
             "description": "government bonds at the central bank"
           },
@@ -1481,7 +1491,7 @@
           },
           "R_t": {
             "var_type": "deterministic",
-            "var_value": 38314.715917,
+            "var_value": 32165.267765,
             "observed": true,
             "description": "bank reserves"
           },
@@ -1493,7 +1503,7 @@
           },
           "pi_CB": {
             "var_type": "deterministic",
-            "var_value": 95.78679,
+            "var_value": 79.81456,
             "observed": true,
             "description": "profits (7.1)"
           }

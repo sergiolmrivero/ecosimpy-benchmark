@@ -109,6 +109,11 @@ class Equations():
         self.rho = getattr(self.active_scenario, "rho", None)
         self.rho = 0.9 if self.rho is None else self.rho
 
+        # nominal growth rate of the steady state of the calibration (gSS):
+        # the initial capital vintages, loans and labor contracts are those
+        # of an economy whose prices and wages grow at g_ss per period
+        self.g_ss = self.param("g_ss", 0.0)
+
         # liquidity buffer of the firms, in periods of wage bill
         self.firm_cash_periods = getattr(self.active_scenario, "firm_cash_periods", None)
         self.firm_cash_periods = 1.0 if self.firm_cash_periods is None else self.firm_cash_periods
@@ -361,22 +366,17 @@ class CGFirmEquations(Equations):
 
         return max(self.tau_c * pi_ct, 0.0)
 
-    def div_ct(self, pi_ct, cash, cash_buffer):
-        """Dividends (2.21): max(0, rho * pi * (1 - tau_c)), plus the cash
-        above the liquidity buffer (cash is the cash after taxes). Without
-        a capital goods sector the retained profits and amortization are
-        not invested; paying out the excess cash keeps the money in
-        circulation. The dividends are limited to the cash above the
-        buffer."""
+    def div_ct(self, pi_ct, cash):
+        """Dividends (2.21): max(0, rho * pi * (1 - tau_c)), limited to the
+        cash available (cash after taxes, without the new credit).
+
+        The profits retained (1 - rho) stay in the firm's deposits. Paying
+        out also the cash above the liquidity buffer closed a two-period
+        loop (dividends -> consumption -> sales -> cash -> dividends) that
+        made dividends, consumption and investment alternate each period."""
 
         div = max(0.0, self.rho * pi_ct * (1 - self.tau_c))
-        excess_cash = cash - div - cash_buffer
-        if excess_cash > 0:
-            div += excess_cash
-        # the dividends do not take the cash below the buffer: the profits
-        # include the change in inventories (valued at unit cost), that is
-        # not cash
-        return min(div, max(cash - cash_buffer, 0.0))
+        return min(div, max(cash, 0.0))
 
     def OCF_ct(self, pi_ct, Ck_ct, delta_inventory_value, Lp_ct):
         """Operating cash flow (2.23):
@@ -435,18 +435,12 @@ class KGFirmEquations(CGFirmEquations):
 
         return max(self.tau_k * pi_kt, 0.0)
 
-    def div_ct(self, pi_kt, cash, cash_buffer):
-        """Dividends (3.19): max(0, rho * pi * (1 - tau_k)), plus the cash
-        above the liquidity buffer, limited to the cash above the buffer"""
+    def div_ct(self, pi_kt, cash):
+        """Dividends (3.19): max(0, rho * pi * (1 - tau_k)), limited to the
+        cash available (cash after taxes, without the new credit)"""
 
         div = max(0.0, self.rho * pi_kt * (1 - self.tau_k))
-        excess_cash = cash - div - cash_buffer
-        if excess_cash > 0:
-            div += excess_cash
-        # the dividends do not take the cash below the buffer: the profits
-        # include the change in inventories (valued at unit cost), that is
-        # not cash
-        return min(div, max(cash - cash_buffer, 0.0))
+        return min(div, max(cash, 0.0))
 
     def OCF_ct(self, pi_kt, Ck_kt, delta_inventory_value, Lp_kt):
         """Operating cash flow (3.21): pi * (1 - tau_k) - Inv - Lp"""

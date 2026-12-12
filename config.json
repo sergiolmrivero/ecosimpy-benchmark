@@ -1,13 +1,13 @@
 {
-    "Description": "Configuration file for EcoSimpy simulation",
+    "Description": "Configuration file for ABMEcoSim simulation",
     "Version": "0.0.2",
     "License": "GPL-3.0",
     "paths": {
-        "app": "/home/rivero/Dropbox/Workspace_Current/Projects/Apps/EcoSim/EcoSimpy_dev/ecosimpy-benchmark",
-        "runs": "/home/rivero/Dropbox/Workspace_Current/Projects/Apps/EcoSim/EcoSimpy_dev/ecosimpy-benchmark/runs/",
-        "results": "/home/rivero/Dropbox/Workspace_Current/Projects/Apps/EcoSim/EcoSimpy_dev/ecosimpy-benchmark/results/",
-        "analisys": "/home/rivero/Dropbox/Workspace_Current/Projects/Apps/EcoSim/EcoSimpy_dev/ecosimpy-benchmark/analisys/",
-        "models": "/home/rivero/Dropbox/Workspace_Current/Projects/Apps/EcoSim/EcoSimpy_dev/ecosimpy-benchmark/models/",
-        "scenarios": "/home/rivero/Dropbox/Workspace_Current/Projects/Apps/EcoSim/EcoSimpy_dev/ecosimpy-benchmark/scenarios/"
+        "app": "./",
+        "runs": "./runs/",
+        "results": "./results/",
+        "analisys": "./analisys/",
+        "models": "./models/",
+        "scenarios": "./scenarios/"
     }
 }

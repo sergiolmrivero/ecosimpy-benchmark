@@ -263,15 +263,12 @@ class CGFirm(Firm):
         self.T_ct = self.pay_tax(self.eq.T_ct(self.pi_ct))
 
     def distribute_dividends(self):
-        """The firm distributes dividends to the households, through the
-        consumer goods market: a share (rho) of its profits plus the cash
-        above the liquidity buffer (firm_cash_periods x wage bill, plus the
-        investment to be paid in the capital goods market). The new loans
-        above the principal repayments are not distributed."""
+        """The firm distributes dividends (2.21) to the households, through
+        the consumer goods market: a share (rho) of its profits after taxes,
+        limited to the cash available. The new loans above the principal
+        repayments are not distributed."""
         cash = self.bookkeeper.balance_sheet.assets["cash"].c_quantity - self.net_new_credit()
-        cash_buffer = (self.eq.firm_cash_periods * self.bookkeeper.labor_costs()
-                       + self.Id_ct_e)
-        self.div_ct = self.eq.div_ct(self.pi_ct, cash, cash_buffer)
+        self.div_ct = self.eq.div_ct(self.pi_ct, cash)
         if self.div_ct > 0:
             self.bookkeeper.balance_sheet.pay(None, self.div_ct)
             self.get_a_space(self.cg_mkt_name).collect_dividends(self.div_ct)
@@ -533,10 +530,15 @@ class CGFirm(Firm):
         self.Se_ct_1 = self.Se_ct
 
         # Capital: kappa vintages of equal size, with ages 0 ... kappa-1
-        # (the age distribution of the stationary state); K_ct is the total
+        # (the age distribution of the steady state); the vintage of age a
+        # was bought a + 1 periods ago, at the price pk_ct / (1 + g_ss)^(a+1)
+        # (pk_ct: price of the capital goods in the current period); K_ct is
+        # the total
         kappa = int(self.eq.kappa)
+        growth = 1 + self.eq.g_ss
         for age in range(kappa):
-            vintage = self.create_initial_K_stock(self.kc_t / kappa, self.pk_ct)
+            vintage = self.create_initial_K_stock(self.kc_t / kappa,
+                                                  self.pk_ct * growth ** -(age + 1))
             vintage.c_id = self.bookkeeper.balance_sheet.last_id() + 1
             vintage.c_age = age
             self.bookkeeper.balance_sheet.add_equipment(vintage)
@@ -573,9 +575,9 @@ class CGFirm(Firm):
         self.y_ct = self.create_initial_production(self.Se_ct,
                                                    initial_price)
 
-        # Sales
+        # Sales of the last period, at the price of the last period
         self.S_ct = self.create_initial_sales(self.Se_ct,
-                                              initial_price)
+                                              initial_price / growth)
 
         # Profit rate (the normal profit rate at the start)
         self.r_ct = self.eq.r_bar

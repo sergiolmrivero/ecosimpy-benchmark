@@ -3,7 +3,7 @@
 matrix (Caiani et al., 2016, Appendix B, Tables 1 and 2).
 
 This module has no dependencies, so that calibration/calibration.py and
-utils/benchmark_utils.py can read it without importing EcoSimpy.
+utils/benchmark_utils.py can read it without importing ABMEcoSim.
 
 The observed variables of the National_Accounts space are
 

@@ -206,7 +206,7 @@ ACCOUNTS_SPACE = "National_Accounts"
 
 def _accounting_scheme():
     """Accounting scheme (spaces/accounting_scheme.py), read without importing
-    the spaces package (that imports EcoSimpy)"""
+    the spaces package (that imports ABMEcoSim)"""
     import importlib.util
     # This module is in utils/; spaces/ is in the parent directory
     path = Path(__file__).resolve().parent.parent / "spaces" / "accounting_scheme.py"

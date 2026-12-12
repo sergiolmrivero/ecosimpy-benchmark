@@ -10,7 +10,8 @@ Example:
 Todo: 
 """
 
-from EcoSimpy import Space
+from ABMEcoSim import Space
+import math
 import random
 
 class Market(Space):
@@ -331,9 +332,16 @@ class LaborMarket(Market):
         """Initial employment (once a run, before the first market).
 
         The households that start employed (unemployed false in the
-        scenario) are allocated at random to the firms, at their reservation
-        wage, until the initial labor demand of the firms (Ndc_t) is met.
-        The employed households that do not find a firm start unemployed.
+        scenario) are allocated at random to the firms until the initial
+        labor demand of the firms (Ndc_t) is met. The employed households
+        that do not find a firm start unemployed.
+
+        The contracts have the ages of the steady state with nominal growth
+        g_ss: a contract lasts until the worker leaves by turnover
+        (upsilon), so its age a is geometric, and its wage is the
+        reservation wage at the hiring, wd_ht / (1 + g_ss)^(a + 1) (the
+        reservation wage of the employed grows with the wages). Without
+        growth, the wage is the reservation wage.
         """
         if self.allocated:
             return
@@ -355,13 +363,24 @@ class LaborMarket(Market):
                 break
             firm = random.choice(list(needs))
             contract = worker.create_labor(min(worker.labor_capacity, needs[firm]),
-                                           worker.wd_ht)
+                                           worker.wd_ht * contract_age_factor(worker.eq))
             contract.c_owner = firm
             firm.bookkeeper.add_to_workforce({worker.name: contract})
             worker.got_job(self, contract)
             needs[firm] -= contract.c_quantity
             if needs[firm] <= 1e-9:
                 del needs[firm]
+
+
+def contract_age_factor(eq):
+    """Wage of a contract relative to the current reservation wage,
+    (1 + g_ss)^-(a + 1), with the age a of the contract drawn from the
+    geometric distribution of the turnover (P(a) = upsilon (1 - upsilon)^a)"""
+    g, upsilon = getattr(eq, "g_ss", 0.0), getattr(eq, "upsilon", 0.0)
+    if not g or not upsilon or upsilon >= 1:
+        return 1.0
+    age = int(math.log(1.0 - random.random()) / math.log(1.0 - upsilon))
+    return (1 + g) ** -(age + 1)
 
 
 class CreditMarket(Market):
@@ -444,18 +463,22 @@ class CreditMarket(Market):
 
     def initial_loans(self, firm):
         """Initial loans of a firm (L_ct or L_kt, from scenarios.json), in
-        the stationary state: the firm took a loan of principal P in each of
-        the last eta - 1 periods, and has repaid k / eta of the loan taken
-        k periods ago (k = 1 ... eta - 1), so that L = P (eta - 1) / 2 and the
-        new loan of each period (P) equals the principal repayments. Each
-        loan is given by a bank chosen at random."""
+        the steady state with nominal growth g_ss: the new loans grow at
+        g_ss, so the loan taken k periods ago (k = 1 ... eta - 1) has
+        principal P / (1 + g_ss)^k, of which k / eta has been repaid;
+        L = P * sum_k (1 + g_ss)^-k (1 - k / eta), where P is the new loan of
+        the current period (without growth, L = P (eta - 1) / 2). Each loan
+        is given by a bank chosen at random."""
         stock = getattr(firm, "L_ct", None) if hasattr(firm, "inv_ct") else getattr(firm, "L_kt", None)
         if not stock or stock <= 0 or not hasattr(firm, "got_loan"):
             return
         eta = int(self.banks[0].eq.eta)
-        principal = 2 * stock / (eta - 1)
+        growth = 1 + self.banks[0].eq.g_ss
+        weights = [growth ** -k * (1 - k / eta) for k in range(1, eta)]
+        new_loan = stock / sum(weights)
         for k in range(1, eta):
             bank = random.choice(self.banks)
+            principal = new_loan * growth ** -k
             bank.add_initial_loan(firm, principal, principal * (1 - k / eta))
 
     def update(self):

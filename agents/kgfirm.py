@@ -115,7 +115,8 @@ class KGFirm(Firm):
         self.inv_q_last = (1 + self.eq.nu) * self.Se_kt
         self.yd_kt = self.capital_good(self.Se_kt, price)
         self.y_kt = self.capital_good(self.Se_kt, price)
-        self.S_kt = self.capital_good(self.Se_kt, price)
+        # sales of the last period, at the price of the last period
+        self.S_kt = self.capital_good(self.Se_kt, price / (1 + self.eq.g_ss))
 
         self.labor_demand = Labor(c_quantity=self.Ndc_t, c_price=self.W_kt,
                                   c_owner=self, c_producer=self)
@@ -282,13 +283,12 @@ class KGFirm(Firm):
         self.T_kt = self.pay_tax(self.eq.T_ct(self.pi_kt))
 
     def distribute_dividends(self):
-        """Dividends (3.19) plus the cash above the liquidity buffer
-        (firm_cash_periods x wage bill), paid to the households through the
+        """Dividends (3.19): a share (rho) of the profits after taxes,
+        limited to the cash available, paid to the households through the
         CG market. The new loans above the principal repayments are not
         distributed."""
         cash = self.bookkeeper.balance_sheet.assets["cash"].c_quantity - self.net_new_credit()
-        cash_buffer = self.eq.firm_cash_periods * self.bookkeeper.labor_costs()
-        self.div_kt = self.eq.div_ct(self.pi_kt, cash, cash_buffer)
+        self.div_kt = self.eq.div_ct(self.pi_kt, cash)
         if self.div_kt > 0:
             self.bookkeeper.balance_sheet.pay(None, self.div_kt)
             self.get_a_space(self.cg_mkt_name).collect_dividends(self.div_kt)

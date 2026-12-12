@@ -7,7 +7,7 @@ Based on Caiani et al (2016)
 
 import datetime
 
-import EcoSimpy
+import ABMEcoSim
 
 
 __title__ = 'benchmark_model'

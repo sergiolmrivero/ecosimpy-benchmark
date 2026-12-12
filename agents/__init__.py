@@ -6,7 +6,7 @@ Based on Caiani et al (2016)
 """
 
 import datetime
-from EcoSimpy import DiscreteEventAgent
+from ABMEcoSim import DiscreteEventAgent
 from .agents import EconomicAgent
 from .firm import Firm
 from .cgfirm import CGFirm
